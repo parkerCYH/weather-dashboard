@@ -62,13 +62,13 @@ test.describe("訪客與天氣", () => {
         await mockForecast(page);
 
         await page.goto("/");
-        await page.getByLabel("Country").click();
-        await page.getByRole("option", { name: "Taiwan" }).click();
-        await page.getByLabel("City").click();
+        await page.getByRole("combobox").nth(0).click();
+        await page.getByRole("option", { name: "United States" }).click();
+        await page.getByRole("combobox").nth(1).click();
         await page.getByRole("option").first().click();
         await page.getByRole("button", { name: "Go" }).click();
 
-        await expect(page).toHaveURL(/\/weather-dashboard\?country=TW/);
+        await expect(page).toHaveURL(/\/weather-dashboard\?country=US/);
         await expect(page.getByTestId("weather-summary")).toBeVisible();
         expect(requested.filter((url) => /\/(countries|cities)/.test(new URL(url).pathname))).toEqual([]);
         expect(requested.some((url) => url.includes("/weather/forecast"))).toBe(true);

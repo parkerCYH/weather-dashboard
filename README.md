@@ -1,48 +1,29 @@
-# Weather DashBoard
+# weather
 
-## [Demo](https://weather-dashboard-eustacecheng.vercel.app)
+weather 是純前端的天氣儀表板(Next.js)。查天氣、搜尋 Place、Weather Summary、Favorite 與登入都打 parker-api;國家與城市下拉選單讀前端靜態檔(`lib/locations.ts`),不打 API。畫面上的警告標記(紫外線 > 7、風速 > 20、24 小時雨量 > 10mm)在前端判斷。
 
-### Steps to Use
+訪客(guest)可查天氣、搜尋與收藏最多 3 個 Place(存在瀏覽器);登入後才看得到 Weather Summary,登入成功時 guest 收藏會清空。
 
-1.  Clone the repository:
+## 本機怎麼跑
 
-    ```bash
-    git clone https://github.com/EustaceCheng/weather-dashboard.git
-    cd weather-dashboard
-    ```
+1. 先起本機 parker-api(見外層 repo `docs/services/parker-api/`)。
+2. 安裝套件並啟動,port 3004:
 
-2.  Install packages using pnpm:
+```bash
+pnpm install
+pnpm dev
+```
 
-    ```bash
-    pnpm i
-    ```
+## 環境變數
 
-3.  Run NextJs server:
+- `NEXT_PUBLIC_PARKER_API_URL`:parker-api 的網址,預設 `http://localhost:3002`。
 
-    ```bash
-    pnpm dev
-    ```
+## 怎麼測
 
-4.  In another terminal, run Stepzen server:
+```bash
+pnpm verify
+pnpm test:unit
+pnpm exec playwright test
+```
 
-    - Install Stepzen globally:
-
-      ```bash
-      pnpm add -g stepzen
-      ```
-
-    - Run Stepzen Server
-
-      ```bash
-      pnpm dashboard
-      ```
-
-    - First-time use Stepzen, create an account and log in:
-
-      ```bash
-      pnpm dashboard
-      ? How would you like to continue? Log in via stepzen.com
-      ? What is your Admin Key? copy your admin key on stepzen.com
-      ```
-
-Now, open localhost:3000 to view the weather dashboard on your local browser.
+`pnpm verify` 跑 lint、單元測試與 build。Playwright 會自己起本機 parker-api(`../parker-api`)與前端,需要本機 Postgres;不連正式站、不用真的 Google、不打真的 Gemini。Weather Summary 的 Player 測試會經本機 parker-api 打 Open-Meteo,離線會失敗。

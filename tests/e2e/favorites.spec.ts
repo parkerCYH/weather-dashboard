@@ -106,11 +106,11 @@ test.describe("Favorite", () => {
         await expect(page.getByLabel("Add to favorites").first()).toBeDisabled();
 
         const player = await newPlayer();
-        await page.evaluate(
-            ([key, value]) => localStorage.setItem(key, value),
-            [SESSION_KEY, JSON.stringify({ playerId: player.playerId, sessionToken: player.sessionToken })],
-        );
-        await page.goto("/");
+        await page.goto("/login");
+        await page.getByLabel("House Player email").fill(player.email);
+        await page.getByLabel("House Player password").fill(player.password);
+        await page.getByRole("button", { name: "House Player 登入" }).click();
+        await expect(page).toHaveURL(/\/$/);
 
         await expect(page.getByText(/你還沒有收藏的地點/)).toBeVisible();
         await expect
