@@ -9,7 +9,7 @@ export const TodayOverviewCard = ({ weatherData }: Props) => {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Today's Overview</CardTitle>
+                <CardTitle>Today&apos;s Overview</CardTitle>
                 <CardDescription className="text-gray-500">
                     Last Updated at {new Date(weatherData.current_weather.time).toLocaleString()}
                 </CardDescription>

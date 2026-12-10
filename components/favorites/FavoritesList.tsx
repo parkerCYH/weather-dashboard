@@ -4,18 +4,15 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { MapPin, Star } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useSession } from "@/lib/auth/useAuth";
 import { useFavorites } from "@/lib/hooks/useFavorites";
 import { useFavoritesStore } from "@/lib/stores/favoritesStore";
 
-interface FavoritesListProps {
-    isLoggedIn: boolean;
-}
-
-export default function FavoritesList({ isLoggedIn }: FavoritesListProps) {
+export default function FavoritesList() {
+    const isLoggedIn = !!useSession();
     const { favorites, isLoading } = useFavorites();
     const clearStore = useFavoritesStore((s) => s.clear);
 
-    // Clear localStorage favorites when the user logs in
     useEffect(() => {
         if (isLoggedIn) {
             clearStore();
@@ -40,7 +37,7 @@ export default function FavoritesList({ isLoggedIn }: FavoritesListProps) {
                 ) : (
                     <ul className="space-y-2">
                         {favorites.map((place) => (
-                            <li key={`${place.osmType}:${place.osmId}`}>
+                            <li key={place.id ?? `${place.osmType}:${place.osmId}`}>
                                 <Link
                                     href={`/weather-dashboard?lat=${place.lat}&lon=${place.lon}&city=${encodeURIComponent(place.name)}`}
                                     className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors group"

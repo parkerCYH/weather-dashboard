@@ -32,7 +32,7 @@ export default function PlaceSearchItem({
 
     const isFav = useIsFavorite(place);
     const isAtLimit = useIsAtFavoritesLimit();
-    const { addFavorite } = useAddFavorite();
+    const { addFavorite, errorMessage } = useAddFavorite();
     const { removeFavorite } = useRemoveFavorite();
 
     const handleClick = async () => {
@@ -57,7 +57,7 @@ export default function PlaceSearchItem({
     const handleStarClick = (e: React.MouseEvent) => {
         e.stopPropagation();
         if (isFav) {
-            removeFavorite(place.osmType, String(place.osmId));
+            removeFavorite(place);
         } else {
             addFavorite(place);
         }
@@ -96,6 +96,9 @@ export default function PlaceSearchItem({
                     <p className="text-xs text-gray-400">
                         {place.lat.toFixed(4)}, {place.lon.toFixed(4)}
                     </p>
+                    {errorMessage && (
+                        <p role="alert" className="text-xs text-red-600">{errorMessage}</p>
+                    )}
                 </div>
 
                 {/* Star favourite button */}

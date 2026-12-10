@@ -1,10 +1,28 @@
-"use client"
-import { signOut, useSession } from "next-auth/react";
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { fetchMe, logout } from "@/lib/auth/parkerApi";
+import { useSession } from "@/lib/auth/useAuth";
 
 export function Header() {
-    const { data: sessionData } = useSession();
+    const session = useSession();
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const me = useQuery({
+        queryKey: ["me", session?.playerId],
+        queryFn: fetchMe,
+        enabled: !!session,
+        retry: false,
+    });
+
+    const handleSignOut = async () => {
+        await logout();
+        queryClient.clear();
+        router.push("/");
+    };
 
     return (
         <header className="h-20 ">
@@ -14,17 +32,14 @@ export function Header() {
                     Parker Dashboard
                 </Link>
 
-                {sessionData ? (
+                {session ? (
                     <div className="flex items-center gap-4">
-                        <span className="text-sm text-gray-700">
-                            {sessionData.user?.name}
+                        <span className="text-sm text-gray-700" data-testid="player-name">
+                            {me.data?.name}
                         </span>
                         <button
                             className="rounded-md bg-black px-4 py-2 text-sm font-semibold text-white  transition-colors hover:cursor-pointer"
-                            onClick={
-                                () => void signOut()
-
-                            }
+                            onClick={() => void handleSignOut()}
                         >
                             Sign out
                         </button>

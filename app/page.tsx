@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getServerAuthSession } from "@/lib/getServerAuthSession";
+import { GuestNotice } from "@/components/GuestNotice";
 import { AlertCircle } from "lucide-react";
 
 type Props = {
@@ -20,7 +20,6 @@ type Props = {
 };
 
 export default async function Home(props: Props) {
-  const session = await getServerAuthSession();
   const searchParams = await props.searchParams;
   const { error, message } = searchParams;
   return (
@@ -36,18 +35,7 @@ export default async function Home(props: Props) {
         </CardHeader>
         <Separator className="my-6" />
         <CardContent>
-          {!session && (
-            <Alert className="mb-6">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                You are browsing as a guest.{" "}
-                <a href="/login" className="font-semibold underline underline-offset-2">
-                  Sign in
-                </a>{" "}
-                to save your favourite locations.
-              </AlertDescription>
-            </Alert>
-          )}
+          <GuestNotice />
           {error && message && (
             <Alert variant="destructive" className="mb-6">
               <AlertCircle className="h-4 w-4" />
@@ -57,7 +45,7 @@ export default async function Home(props: Props) {
           <LocationSearchToggle />
         </CardContent>
       </Card>
-      <FavoritesList isLoggedIn={!!session} />
+      <FavoritesList />
     </main>
   );
 }

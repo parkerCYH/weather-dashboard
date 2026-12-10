@@ -1,117 +1,81 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSession } from "next-auth/react";
-import { apiClient } from "@/lib/apiClient";
+import { ApiError, parkerFetch } from "@/lib/auth/parkerApi";
+import { useSession } from "@/lib/auth/useAuth";
+import {
+    fromServerPlace,
+    placeIdOf,
+    samePlace,
+    toFavoriteBody,
+    type ServerPlace,
+} from "@/lib/favoritePlace";
 import { PlaceResult } from "@/lib/types/place";
 import { useFavoritesStore, GUEST_LIMIT } from "@/lib/stores/favoritesStore";
 
-interface FavoritesResponse {
-    favorites: PlaceResult[];
-}
+export const SERVER_FAVORITE_LIMIT = 10;
 
 export const favoriteKeys = {
     all: ["favorites"] as const,
 };
 
-// ─── Logged-in: React Query ─────────────────────────────────────────────────
-
-function useServerFavorites() {
+function useServerFavorites(enabled: boolean) {
     return useQuery({
         queryKey: favoriteKeys.all,
-        queryFn: () =>
-            apiClient.get<FavoritesResponse>("/api/favorites", { requireAuth: false }),
+        enabled,
+        queryFn: async () => {
+            const data = await parkerFetch<{ favorites: ServerPlace[] }>("/weather/favorites");
+            return data.favorites.map(fromServerPlace);
+        },
         staleTime: 5 * 60 * 1000,
     });
 }
 
-// ─── Unified hooks ──────────────────────────────────────────────────────────
-
-/**
- * Returns the favorites list.
- * - Logged-in: fetched from Redis via API
- * - Guest: read from Zustand/localStorage
- */
 export function useFavorites(): { favorites: PlaceResult[]; isLoading: boolean } {
-    const { data: session, status } = useSession();
-    const isLoggedIn = !!session?.user;
-
+    const session = useSession();
     const storeList = useFavoritesStore((s) => s.favorites);
-    const serverQuery = useServerFavorites();
+    const serverQuery = useServerFavorites(!!session);
 
-    if (isLoggedIn) {
+    if (session) {
         return {
-            favorites: serverQuery.data?.favorites ?? [],
-            isLoading: status === "loading" || serverQuery.isLoading,
+            favorites: serverQuery.data ?? [],
+            isLoading: serverQuery.isLoading,
         };
     }
-
-    return { favorites: storeList, isLoading: status === "loading" };
+    return { favorites: storeList, isLoading: false };
 }
 
-/**
- * Returns true if the given place is in the user's favorites.
- */
-export function useIsFavorite(place: Pick<PlaceResult, "osmType" | "osmId">): boolean {
-    const { data: session } = useSession();
-    const isLoggedIn = !!session?.user;
-
-    const storeIsFav = useFavoritesStore((s) => s.isFavorite);
-    const { favorites: serverFavs } = useFavorites();
-
-    if (isLoggedIn) {
-        return serverFavs.some(
-            (f) => f.osmType === place.osmType && String(f.osmId) === String(place.osmId)
-        );
-    }
-
-    return storeIsFav(place.osmType, String(place.osmId));
+export function useIsFavorite(place: PlaceResult): boolean {
+    const { favorites } = useFavorites();
+    return favorites.some((f) => samePlace(f, place));
 }
 
-/**
- * Returns whether the user has reached their favorites limit.
- * - Guest: 3
- * - Logged-in: 10
- */
 export function useIsAtFavoritesLimit(): boolean {
-    const { data: session } = useSession();
-    const isLoggedIn = !!session?.user;
+    const session = useSession();
     const storeCount = useFavoritesStore((s) => s.favorites.length);
-    const { favorites: serverFavs } = useFavorites();
-
-    if (isLoggedIn) return serverFavs.length >= 10;
+    if (session) return false;
     return storeCount >= GUEST_LIMIT;
 }
 
-/**
- * Adds a place to favorites.
- */
+export function favoriteErrorMessage(error: unknown): string | null {
+    if (!(error instanceof ApiError)) return null;
+    if (error.code === "favorite_limit_reached") {
+        return `收藏已達上限(${SERVER_FAVORITE_LIMIT} 個)`;
+    }
+    return "收藏失敗,請稍後再試";
+}
+
 export function useAddFavorite() {
-    const { data: session } = useSession();
-    const isLoggedIn = !!session?.user;
+    const session = useSession();
     const queryClient = useQueryClient();
     const storeAdd = useFavoritesStore((s) => s.addFavorite);
 
     const serverMutation = useMutation({
         mutationFn: (place: PlaceResult) =>
-            apiClient.post<{ message: string; place: PlaceResult }>(
-                "/api/favorites",
-                place,
-                { requireAuth: false }
-            ),
-        onMutate: async (place) => {
-            await queryClient.cancelQueries({ queryKey: favoriteKeys.all });
-            const prev = queryClient.getQueryData<FavoritesResponse>(favoriteKeys.all);
-            queryClient.setQueryData<FavoritesResponse>(favoriteKeys.all, (old) => ({
-                favorites: [...(old?.favorites ?? []), place],
-            }));
-            return { prev };
-        },
-        onError: (_err, _place, ctx) => {
-            if (ctx?.prev) {
-                queryClient.setQueryData(favoriteKeys.all, ctx.prev);
-            }
-        },
+            parkerFetch<ServerPlace>("/weather/favorites", {
+                method: "POST",
+                body: toFavoriteBody(place),
+            }),
         onSettled: () => {
             queryClient.invalidateQueries({ queryKey: favoriteKeys.all });
         },
@@ -119,49 +83,38 @@ export function useAddFavorite() {
 
     return {
         addFavorite: (place: PlaceResult) => {
-            if (isLoggedIn) {
+            if (session) {
                 serverMutation.mutate(place);
             } else {
                 storeAdd(place);
             }
         },
         isPending: serverMutation.isPending,
+        errorMessage: favoriteErrorMessage(serverMutation.error),
     };
 }
 
-/**
- * Removes a place from favorites.
- */
 export function useRemoveFavorite() {
-    const { data: session } = useSession();
-    const isLoggedIn = !!session?.user;
+    const session = useSession();
     const queryClient = useQueryClient();
     const storeRemove = useFavoritesStore((s) => s.removeFavorite);
 
     const serverMutation = useMutation({
-        mutationFn: ({ osmType, osmId }: { osmType: string; osmId: string }) =>
-            apiClient.delete<{ message: string }>(
-                "/api/favorites",
-                {
-                    requireAuth: false,
-                    body: JSON.stringify({ osmType, osmId }),
-                    headers: { "Content-Type": "application/json" },
-                }
+        mutationFn: (place: PlaceResult) =>
+            parkerFetch<void>(
+                `/weather/favorites/${encodeURIComponent(placeIdOf(place))}`,
+                { method: "DELETE" },
             ),
-        onMutate: async ({ osmType, osmId }) => {
+        onMutate: async (place) => {
             await queryClient.cancelQueries({ queryKey: favoriteKeys.all });
-            const prev = queryClient.getQueryData<FavoritesResponse>(favoriteKeys.all);
-            queryClient.setQueryData<FavoritesResponse>(favoriteKeys.all, (old) => ({
-                favorites: (old?.favorites ?? []).filter(
-                    (f) => !(f.osmType === osmType && String(f.osmId) === String(osmId))
-                ),
-            }));
+            const prev = queryClient.getQueryData<PlaceResult[]>(favoriteKeys.all);
+            queryClient.setQueryData<PlaceResult[]>(favoriteKeys.all, (old) =>
+                (old ?? []).filter((f) => !samePlace(f, place)),
+            );
             return { prev };
         },
-        onError: (_err, _vars, ctx) => {
-            if (ctx?.prev) {
-                queryClient.setQueryData(favoriteKeys.all, ctx.prev);
-            }
+        onError: (_err, _place, ctx) => {
+            if (ctx?.prev) queryClient.setQueryData(favoriteKeys.all, ctx.prev);
         },
         onSettled: () => {
             queryClient.invalidateQueries({ queryKey: favoriteKeys.all });
@@ -169,11 +122,11 @@ export function useRemoveFavorite() {
     });
 
     return {
-        removeFavorite: (osmType: string, osmId: string) => {
-            if (isLoggedIn) {
-                serverMutation.mutate({ osmType, osmId });
+        removeFavorite: (place: PlaceResult) => {
+            if (session) {
+                serverMutation.mutate(place);
             } else {
-                storeRemove(osmType, osmId);
+                storeRemove(place.osmType, String(place.osmId));
             }
         },
         isPending: serverMutation.isPending,

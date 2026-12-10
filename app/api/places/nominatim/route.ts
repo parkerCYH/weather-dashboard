@@ -60,10 +60,10 @@ export async function GET(request: NextRequest) {
       results,
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Nominatim API Error:", error);
 
-    if (error.name === 'TimeoutError') {
+    if (error instanceof Error && error.name === 'TimeoutError') {
       return NextResponse.json({ error: "Request timeout" }, { status: 504 });
     }
 

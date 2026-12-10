@@ -127,11 +127,4 @@ test.describe("訪客模式 + Rate Limiting", () => {
 
         expect(lastStatus).toBe(429);
     });
-
-    test("Rate limit: /api/auth/session 不受 rate limit 影響", async ({ request }) => {
-        for (let i = 0; i < 10; i++) {
-            const res = await request.get("/api/auth/session");
-            expect(res.status()).not.toBe(429);
-        }
-    });
 });

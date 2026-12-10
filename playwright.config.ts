@@ -1,20 +1,56 @@
 import { defineConfig, devices } from "@playwright/test";
+import { API_URL, WEB_URL, assertLocalApiUrl } from "./tests/e2e/support/local-api";
+
+const apiUrl = assertLocalApiUrl(API_URL);
+const webUrl = new URL(WEB_URL);
 
 export default defineConfig({
     testDir: "./tests/e2e",
+    globalSetup: "./tests/e2e/support/global-setup.ts",
     fullyParallel: false,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 1 : 0,
     workers: 1,
     reporter: "list",
     use: {
-        baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
+        baseURL: webUrl.origin,
         trace: "on-first-retry",
     },
     projects: [
         {
             name: "chromium",
             use: { ...devices["Desktop Chrome"] },
+        },
+    ],
+    webServer: [
+        {
+            command: "pnpm exec tsx --env-file=.env src/index.ts",
+            cwd: "../parker-api",
+            url: `${apiUrl.origin}/health`,
+            reuseExistingServer: false,
+            timeout: 60_000,
+            env: {
+                PORT: apiUrl.port,
+                BETTER_AUTH_SECRET: "e2e-fake-better-auth-secret-not-real-0000",
+                BETTER_AUTH_URL: apiUrl.origin,
+                HOUSE_PLAYER_ENABLED: "true",
+                EVE_DOUBLE_ENABLED: "true",
+                EVE_TO_PARKER_KEY: "e2e-fake-eve-to-parker-key-not-real",
+                PARKER_API_BASE_URL: apiUrl.origin,
+                AUTH_APP_DOMAINS: JSON.stringify({
+                    [webUrl.host]: { app: "weather", redirectUrl: `${webUrl.origin}/login/callback` },
+                }),
+            },
+        },
+        {
+            command: `pnpm exec next dev -p ${webUrl.port}`,
+            url: webUrl.origin,
+            reuseExistingServer: false,
+            timeout: 120_000,
+            env: {
+                SKIP_ENV_VALIDATION: "1",
+                NEXT_PUBLIC_PARKER_API_URL: apiUrl.origin,
+            },
         },
     ],
 });

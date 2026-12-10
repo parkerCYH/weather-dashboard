@@ -1,7 +1,6 @@
 import "./globals.css";
 import { Inter } from "next/font/google";
 import { QueryProvider } from "@/components/providers/QueryProvider";
-import { SessionProvider } from "@/components/providers/SessionProvider";
 import { Header } from "@/components/Header";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
@@ -21,12 +20,10 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <NuqsAdapter>
-          <SessionProvider>
-            <QueryProvider>
-              <Header />
-              {children}
-            </QueryProvider>
-          </SessionProvider>
+          <QueryProvider>
+            <Header />
+            {children}
+          </QueryProvider>
         </NuqsAdapter>
       </body>
     </html>

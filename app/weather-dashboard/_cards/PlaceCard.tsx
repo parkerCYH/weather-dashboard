@@ -22,12 +22,12 @@ const PlaceCardInner = ({ city, lat, long }: { city: string; lat: string; long: 
 
     const isFav = useIsFavorite(place);
     const isAtLimit = useIsAtFavoritesLimit();
-    const { addFavorite } = useAddFavorite();
+    const { addFavorite, errorMessage } = useAddFavorite();
     const { removeFavorite } = useRemoveFavorite();
 
     const handleBookmark = () => {
         if (isFav) {
-            removeFavorite(place.osmType, String(place.osmId));
+            removeFavorite(place);
         } else {
             addFavorite(place);
         }
@@ -90,12 +90,15 @@ const PlaceCardInner = ({ city, lat, long }: { city: string; lat: string; long: 
                     </Tooltip>
                 </TooltipProvider>
             </div>
+            {errorMessage && (
+                <p role="alert" className="mt-2 text-sm text-red-600">{errorMessage}</p>
+            )}
             <hr className="my-5" />
             <LocationSearchToggle />
         </Card>
     );
 };
 
-export const PlaceCard = ({ city, lat, long }: { city: string; lat: string; long: string; isGuest: boolean }) => {
+export const PlaceCard = ({ city, lat, long }: { city: string; lat: string; long: string}) => {
     return <PlaceCardInner city={city} lat={lat} long={long} />;
 };
