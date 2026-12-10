@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import HumidityChart from "@/app/weather-dashboard/_charts/HumidityChart";
 import RainChart from "@/app/weather-dashboard/_charts/RainChart";
 import StatCard from "@/app/weather-dashboard/_charts/StatCard";
@@ -44,9 +45,9 @@ export function WeatherView({ city, lat, long }: Props) {
         <p role="alert" className="text-sm font-medium text-red-600">
           {apiErrorMessage(error)}
         </p>
-        <a href="/" className="text-sm font-medium text-gray-900 underline">
+        <Link href="/" className="text-sm font-medium text-gray-900 underline">
           回首頁
-        </a>
+        </Link>
       </div>
     );
   }

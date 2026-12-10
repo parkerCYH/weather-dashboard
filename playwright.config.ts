@@ -48,7 +48,6 @@ export default defineConfig({
             reuseExistingServer: false,
             timeout: 120_000,
             env: {
-                SKIP_ENV_VALIDATION: "1",
                 NEXT_PUBLIC_PARKER_API_URL: apiUrl.origin,
             },
         },

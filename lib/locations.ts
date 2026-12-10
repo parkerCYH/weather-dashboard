@@ -120,7 +120,7 @@ export function getAllCountries(): Country[] {
       name: entry.countryName,
     });
   }
-  return [...byCode.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return Array.from(byCode.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function getCitiesByCountry(countryCode: string): City[] {

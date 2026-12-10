@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { mockPlaceSearch } from "./support/forecast";
 import {
     addFavorite,
     createHousePlayer,
@@ -26,27 +27,13 @@ function mockPlace(name: string, index: number) {
 }
 
 async function mockSearch(page: Page, places: ReturnType<typeof mockPlace>[]) {
-    await page.route("**/api/places/search**", (route) =>
-        route.fulfill({
-            status: 200,
-            contentType: "application/json",
-            body: JSON.stringify({ source: "database", results: [] }),
-        }),
-    );
-    await page.route("**/api/places/nominatim**", (route) =>
-        route.fulfill({
-            status: 200,
-            contentType: "application/json",
-            body: JSON.stringify({ source: "nominatim", results: places }),
-        }),
-    );
+    await mockPlaceSearch(page, places);
 }
 
 async function search(page: Page) {
     await page.goto("/");
     await page.getByRole("button", { name: /^Search$/i }).click();
     await page.getByPlaceholder(/Search a place/i).fill("mock");
-    await page.getByRole("button", { name: /Load more results/i }).click();
     await expect(page.getByText(/Mock/).first()).toBeVisible();
 }
 
@@ -86,8 +73,7 @@ test.describe("Favorite", () => {
 
         await page.getByRole("button", { name: /^Search$/i }).click();
         await page.getByPlaceholder(/Search a place/i).fill("mock");
-        await page.getByRole("button", { name: /Load more results/i }).click();
-        await page.getByLabel("Remove from favorites").first().click();
+            await page.getByLabel("Remove from favorites").first().click();
         await expect(page.getByLabel("Add to favorites").first()).toBeVisible();
 
         await page.reload();

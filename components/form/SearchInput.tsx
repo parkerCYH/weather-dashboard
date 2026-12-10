@@ -2,16 +2,23 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import useDebounce from "@/lib/hooks/useDebounce";
 import { usePlaceSearch } from "@/lib/hooks/usePlaces";
 import { apiErrorMessage } from "@/lib/apiErrorMessage";
 import { Loader2, Search } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PlaceSearchItem from "./PlaceSearchItem";
 
 export default function SearchInput() {
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebounce(query, 700);
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const next = event.target.value;
+    setQuery(next);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setDebouncedQuery(next), 700);
+  };
 
   const { data, isFetching, isError, error } = usePlaceSearch(debouncedQuery);
 
@@ -26,7 +33,7 @@ export default function SearchInput() {
           type="text"
           placeholder="Search a place..."
           value={query}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
+          onChange={handleChange}
           className="pl-9"
         />
       </div>

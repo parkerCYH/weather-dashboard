@@ -34,12 +34,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-/generated/prisma
 
-# prisma
-prisma/*.db
-prisma/*.db-journal
-dev.db
 
 # playwright
 /test-results/
