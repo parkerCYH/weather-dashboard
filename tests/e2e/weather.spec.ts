@@ -108,5 +108,6 @@ test.describe("Weather Summary", () => {
         await expect(summary).not.toContainText("登入後才看得到");
         await expect(summary).not.toContainText("Generating weather summary", { timeout: 30_000 });
         await expect(summary).not.toContainText("暫時無法使用");
+        await expect(summary.locator("p")).toHaveText(/\S{10,}/);
     });
 });
