@@ -89,9 +89,11 @@ test.describe("weather 登入", () => {
             await cleanup();
         }
 
-        await page.goto("/login/callback?code=not-a-real-code");
-        await expect(page.locator("p[role=alert]")).toHaveText("登入連結已失效或已使用過,請重新登入");
-        await expect(page).not.toHaveURL(/code=/);
+        const third = await browser.newPage();
+        await third.goto(`${new URL(page.url()).origin}/login/callback?code=not-a-real-code`);
+        await expect(third.locator("p[role=alert]")).toHaveText("登入連結已失效或已使用過,請重新登入");
+        await expect(third).not.toHaveURL(/code=/);
+        await third.close();
     });
 
     for (const [error, message] of ERROR_CASES) {

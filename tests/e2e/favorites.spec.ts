@@ -10,6 +10,8 @@ import {
 const GUEST_STORAGE_KEY = "weather-guest-favorites";
 const SESSION_KEY = "weather-session";
 
+const coordinateOffset = Math.floor(Math.random() * 6000) / 100;
+
 function mockPlace(name: string, index: number) {
     return {
         osmType: "coord",
@@ -17,8 +19,8 @@ function mockPlace(name: string, index: number) {
         name,
         class: "place",
         type: "city",
-        lat: 40 + index * 0.01,
-        lon: 50 + index * 0.01,
+        lat: 40 + coordinateOffset + index * 0.01,
+        lon: 50 + coordinateOffset + index * 0.01,
         source: "Mock",
     };
 }

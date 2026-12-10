@@ -37,11 +37,22 @@ export async function deleteHousePlayers(playerIds: string[]) {
     });
 }
 
+const coordinateOffsets = new Map<string, number>();
+
+function coordinateOffsetOf(playerId: string) {
+    let offset = coordinateOffsets.get(playerId);
+    if (offset === undefined) {
+        offset = Math.floor(Math.random() * 6000) / 100;
+        coordinateOffsets.set(playerId, offset);
+    }
+    return offset;
+}
+
 export function addFavorite(player: HousePlayer, name: string, index: number) {
     return fetch(`${base()}/weather/favorites`, {
         method: "POST",
         headers: { ...json, Authorization: `Bearer ${player.sessionToken}` },
-        body: JSON.stringify({ name, lat: 10 + index * 0.01, lon: 20 + index * 0.01 }),
+        body: JSON.stringify({ name, lat: 10 + coordinateOffsetOf(player.playerId) + index * 0.01, lon: 20 + coordinateOffsetOf(player.playerId) + index * 0.01 }),
     });
 }
 
