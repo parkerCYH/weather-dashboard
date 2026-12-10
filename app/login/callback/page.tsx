@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { ApiError, exchangeLoginCode } from "@/lib/auth/parkerApi";
 import { exchangeErrorMessage, loginErrorMessage } from "@/lib/auth/loginError";
 import { setSession } from "@/lib/auth/sessionStore";
+import { useMountEffect } from "@/lib/hooks/useMountEffect";
 
 function Callback() {
   const router = useRouter();
@@ -14,7 +15,7 @@ function Callback() {
   const [exchangeFailure, setExchangeFailure] = useState<string | null>(null);
   const failure = error || !code ? loginErrorMessage(error) : exchangeFailure;
 
-  useEffect(() => {
+  useMountEffect(() => {
     window.history.replaceState(window.history.state, "", window.location.pathname);
     if (!code || error) return;
     exchangeLoginCode(code)
@@ -29,7 +30,7 @@ function Callback() {
             : loginErrorMessage(null),
         );
       });
-  }, [code, error, router]);
+  });
 
   if (failure) {
     return (

@@ -116,7 +116,6 @@ test.describe("訪客模式 + Rate Limiting", () => {
     });
 
     test("Rate limit: 第 51 次請求回傳 429", async ({ request }) => {
-        test.skip(!process.env.UPSTASH_REDIS_REST_URL, "需要 Upstash Redis 環境變數,本機沒有就跳過");
         const url = "/api/weather?latitude=25.0478&longitude=121.5319";
         let lastStatus = 200;
 
