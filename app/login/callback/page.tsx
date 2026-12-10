@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { ApiError, exchangeLoginCode } from "@/lib/auth/parkerApi";
 import { exchangeErrorMessage, loginErrorMessage } from "@/lib/auth/loginError";
-import { setSession } from "@/lib/auth/sessionStore";
+import { completeLogin } from "@/lib/auth/completeLogin";
 import { useMountEffect } from "@/lib/hooks/useMountEffect";
 
 function Callback() {
@@ -20,7 +20,7 @@ function Callback() {
     if (!code || error) return;
     exchangeLoginCode(code)
       .then((session) => {
-        setSession(session);
+        completeLogin(session);
         router.replace("/");
       })
       .catch((caught: unknown) => {

@@ -1,6 +1,3 @@
-// Mock data for three API concepts
-// In production, these will be replaced with actual API calls
-
 type Country = {
   code: string;
   name: string;
@@ -20,10 +17,8 @@ type CityCoordinates = {
   latitude: number;
   longitude: number;
 };
- 
 
-// Mock coordinates data
-const mockCoordinates: CityCoordinates[] = [
+const locations: CityCoordinates[] = [
   {
     cityCode: "BJ",
     cityName: "Beijing",
@@ -110,23 +105,35 @@ export function getCoordinates(
   countryCode: string,
   cityCode: string
 ): CityCoordinates | undefined {
-  return mockCoordinates.find(
+  return locations.find(
     (coord) =>
       coord.countryCode.toLowerCase() === countryCode.toLowerCase() &&
       coord.cityCode.toLowerCase() === cityCode.toLowerCase()
   );
 }
- 
-export function getMockCoordinates(
-  cityName: string
-): CityCoordinates | undefined {
-  return mockCoordinates.find(
-    (coord) => coord.cityName.toLowerCase() === cityName.toLowerCase()
-  );
+
+export function getAllCountries(): Country[] {
+  const byCode = new Map<string, Country>();
+  for (const entry of locations) {
+    byCode.set(entry.countryCode, {
+      code: entry.countryCode,
+      name: entry.countryName,
+    });
+  }
+  return [...byCode.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
- 
-export function getAllMockCities(): CityCoordinates[] {
-  return mockCoordinates;
+
+export function getCitiesByCountry(countryCode: string): City[] {
+  return locations
+    .filter(
+      (entry) => entry.countryCode.toLowerCase() === countryCode.toLowerCase()
+    )
+    .map((entry) => ({
+      code: entry.cityCode,
+      name: entry.cityName,
+      countryCode: entry.countryCode,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export type { Country, City, CityCoordinates };

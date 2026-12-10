@@ -1,23 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 import { MapPin, Star } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useSession } from "@/lib/auth/useAuth";
 import { useFavorites } from "@/lib/hooks/useFavorites";
-import { useFavoritesStore } from "@/lib/stores/favoritesStore";
 
 export default function FavoritesList() {
-    const isLoggedIn = !!useSession();
     const { favorites, isLoading } = useFavorites();
-    const clearStore = useFavoritesStore((s) => s.clear);
-
-    useEffect(() => {
-        if (isLoggedIn) {
-            clearStore();
-        }
-    }, [isLoggedIn, clearStore]);
 
     if (isLoading) return null;
 

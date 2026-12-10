@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ApiError, loginHousePlayer } from "@/lib/auth/parkerApi";
 import { housePlayerErrorMessage } from "@/lib/auth/loginError";
-import { setSession } from "@/lib/auth/sessionStore";
+import { completeLogin } from "@/lib/auth/completeLogin";
 import { Button } from "./ui/button";
 
 export function HousePlayerForm() {
@@ -17,7 +17,7 @@ export function HousePlayerForm() {
     event.preventDefault();
     setError(null);
     try {
-      setSession(await loginHousePlayer(email, password));
+      completeLogin(await loginHousePlayer(email, password));
       router.replace("/");
     } catch (caught) {
       setError(housePlayerErrorMessage(caught instanceof ApiError ? caught.status : null));

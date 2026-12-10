@@ -3,9 +3,11 @@ import CalloutCard from "@/app/weather-dashboard/_cards/CalloutCard";
 
 type Props = {
     weatherData: Root;
+    lat: string;
+    long: string;
 };
 
-export const TodayOverviewCard = ({ weatherData }: Props) => {
+export const TodayOverviewCard = ({ weatherData, lat, long }: Props) => {
     return (
         <Card>
             <CardHeader>
@@ -15,7 +17,7 @@ export const TodayOverviewCard = ({ weatherData }: Props) => {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <CalloutCard weatherData={weatherData} />
+                <CalloutCard weatherData={weatherData} lat={lat} long={long} />
             </CardContent>
         </Card>
     );

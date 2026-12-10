@@ -1,16 +1,16 @@
 "use client";
 
-import { useCountries } from "@/lib/hooks/useLocation";
+import { getAllCountries } from "@/lib/locations";
 import { useFormContext, useWatch } from "react-hook-form";
 import { LocationFormData, LOCATION_FORM_FIELDS } from "./constants";
 import { FormField } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 
+const countryOptions = getAllCountries();
+
 function CountrySelectFormItem() {
   const { control, setValue } = useFormContext<LocationFormData>();
   const countryCode = useWatch({ name: LOCATION_FORM_FIELDS.COUNTRY_CODE, control });
-
-  const { data: countryOptions = [], isLoading } = useCountries();
 
   return (
     <FormField
@@ -20,12 +20,12 @@ function CountrySelectFormItem() {
     >
       <Select
         value={countryCode}
-        onValueChange={(newValue) =>
-          setValue(LOCATION_FORM_FIELDS.COUNTRY_CODE, newValue)
-        }
+        onValueChange={(newValue) => {
+          setValue(LOCATION_FORM_FIELDS.COUNTRY_CODE, newValue);
+          setValue(LOCATION_FORM_FIELDS.CITY_CODE, "");
+        }}
         options={countryOptions}
-        placeholder={isLoading ? "Loading countries..." : "Select country..."}
-        disabled={isLoading}
+        placeholder="Select country..."
       />
     </FormField>
   );

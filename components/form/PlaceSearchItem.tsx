@@ -5,7 +5,6 @@ import { Loader2, MapPin, Star } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useWeatherParams } from "@/lib/hooks/useWeatherParams";
-import { useSavePlace } from "@/lib/hooks/usePlaces";
 import { useIsFavorite, useAddFavorite, useRemoveFavorite, useIsAtFavoritesLimit } from "@/lib/hooks/useFavorites";
 import {
     Tooltip,
@@ -27,7 +26,6 @@ export default function PlaceSearchItem({
 }: PlaceSearchItemProps) {
     const router = useRouter();
     const [{ mode }] = useWeatherParams();
-    const savePlaceMutation = useSavePlace();
     const [isLoading, setIsLoading] = useState(false);
 
     const isFav = useIsFavorite(place);
@@ -38,10 +36,6 @@ export default function PlaceSearchItem({
     const handleClick = async () => {
         setIsLoading(true);
         try {
-            if (place.source === "Nominatim") {
-                await savePlaceMutation.mutateAsync(place);
-            }
-
             await router.push(
                 `/weather-dashboard?lat=${place.lat}&lon=${place.lon}&city=${encodeURIComponent(
                     place.name
@@ -101,7 +95,6 @@ export default function PlaceSearchItem({
                     )}
                 </div>
 
-                {/* Star favourite button */}
                 <TooltipProvider>
                     <Tooltip delayDuration={100}>
                         <TooltipTrigger asChild>
