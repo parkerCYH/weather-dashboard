@@ -12,7 +12,7 @@ const base = () => `${assertLocalApiUrl(API_URL).origin}/api/v1`;
 const json = { "Content-Type": "application/json" };
 
 export async function createHousePlayer(): Promise<HousePlayer> {
-    const created = await fetch(`${base()}/auth/house-player`, { method: "POST", headers: json });
+    const created = await fetch(`${base()}/auth/house-player`, { method: "POST", headers: json, body: "{}" });
     if (!created.ok) throw new Error(`建立 House Player 失敗:${created.status}`);
     const { playerId, email, password } = (await created.json()) as {
         playerId: string;

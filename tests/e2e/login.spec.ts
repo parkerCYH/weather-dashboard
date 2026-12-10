@@ -56,7 +56,7 @@ test.describe("weather 登入", () => {
         await page.getByLabel("House Player password").fill("wrong-password");
         await page.getByRole("button", { name: "House Player 登入" }).click();
 
-        await expect(page.getByRole("alert")).toHaveText("帳號或密碼錯誤");
+        await expect(page.locator("p[role=alert]")).toHaveText("帳號或密碼錯誤");
         await expect(page).toHaveURL(/\/login$/);
     });
 
@@ -83,14 +83,14 @@ test.describe("weather 登入", () => {
 
             const second = await browser.newPage();
             await second.goto(`${new URL(page.url()).origin}/login/callback?code=${code}`);
-            await expect(second.getByRole("alert")).toHaveText("登入連結已失效或已使用過,請重新登入");
+            await expect(second.locator("p[role=alert]")).toHaveText("登入連結已失效或已使用過,請重新登入");
             await second.close();
         } finally {
             await cleanup();
         }
 
         await page.goto("/login/callback?code=not-a-real-code");
-        await expect(page.getByRole("alert")).toHaveText("登入連結已失效或已使用過,請重新登入");
+        await expect(page.locator("p[role=alert]")).toHaveText("登入連結已失效或已使用過,請重新登入");
         await expect(page).not.toHaveURL(/code=/);
     });
 
@@ -98,7 +98,7 @@ test.describe("weather 登入", () => {
         test(`?error=${error} 顯示對應訊息與重新登入入口`, async ({ page }) => {
             await page.goto(`/login/callback?error=${error}`);
 
-            await expect(page.getByRole("alert")).toHaveText(message);
+            await expect(page.locator("p[role=alert]")).toHaveText(message);
             await expect(page.getByRole("link", { name: "重新登入" })).toHaveAttribute("href", "/login");
         });
     }
@@ -115,7 +115,7 @@ test.describe("weather 登入", () => {
 
         await expect(page.getByText("Guest")).toBeVisible();
         expect(await page.evaluate((key) => localStorage.getItem(key), SESSION_KEY)).toBeNull();
-        expect(await apiStatus("/auth/me", sessionToken)).toBe(401);
+        await expect.poll(() => apiStatus("/auth/me", sessionToken)).toBe(401);
 
         await page.evaluate(
             ([key, value]) => localStorage.setItem(key, value),

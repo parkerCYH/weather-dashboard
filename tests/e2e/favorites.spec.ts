@@ -103,7 +103,7 @@ test.describe("Favorite", () => {
 
         await page.getByLabel("Add to favorites").first().click();
 
-        await expect(page.getByRole("alert")).toHaveText("收藏已達上限(10 個)");
+        await expect(page.locator("p[role=alert]")).toHaveText("收藏已達上限(10 個)");
     });
 
     test("guest 收藏 3 個後不能再加,登入後 guest 的收藏清空", async ({ page }) => {
