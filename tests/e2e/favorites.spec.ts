@@ -19,8 +19,8 @@ function mockPlace(name: string, index: number) {
         name,
         class: "place",
         type: "city",
-        lat: 40 + coordinateOffset + index * 0.01,
-        lon: 50 + coordinateOffset + index * 0.01,
+        lat: 10 + coordinateOffset + index * 0.01,
+        lon: 20 + coordinateOffset + index * 0.01,
         source: "Mock",
     };
 }
