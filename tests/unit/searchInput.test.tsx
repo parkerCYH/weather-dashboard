@@ -44,4 +44,13 @@ describe("SearchInput", () => {
         });
         expect(parkerFetch).not.toHaveBeenCalled();
     });
+
+    it("輸入後卸載，待處理的計時器被清掉", () => {
+        const view = mount();
+        const baseline = vi.getTimerCount();
+        fireEvent.change(view.getByPlaceholderText(/Search a place/i), { target: { value: "taipei" } });
+        expect(vi.getTimerCount()).toBe(baseline + 1);
+        view.unmount();
+        expect(vi.getTimerCount()).toBe(baseline);
+    });
 });
