@@ -2,7 +2,7 @@
 
 weather 是純前端的天氣儀表板(Next.js)。查天氣、搜尋 Place、Weather Summary、Favorite 與登入都打 parker-api;國家與城市下拉選單讀前端靜態檔(`lib/locations.ts`),不打 API。畫面上的警告標記(紫外線 > 7、風速 > 20、24 小時雨量 > 10mm)在前端判斷。
 
-訪客(guest)可查天氣、搜尋與收藏最多 3 個 Place(存在瀏覽器);登入後才看得到 Weather Summary,登入成功時 guest 收藏會清空。
+訪客(guest)可查天氣、搜尋與收藏最多 3 個 Place(存在瀏覽器);登入後才看得到 Weather Summary,登入成功時 guest 收藏會清空。登入頁只有 Google 登入與 guest 入口;Parker 手動測用自己的 Google 帳號登入。
 
 ## 本機怎麼跑
 
@@ -26,7 +26,7 @@ pnpm test:unit
 pnpm exec playwright test
 ```
 
-`pnpm verify` 跑 lint、單元測試與 build。Playwright 會自己起本機 parker-api(`../parker-api`)與前端,需要本機 Postgres;不連正式站、不用真的 Google、不打真的 Gemini。Weather Summary 的 Player 測試會經本機 parker-api 打 Open-Meteo,離線會失敗。
+`pnpm verify` 跑 lint、單元測試與 build。Playwright 會自己起本機 parker-api(`../parker-api`)與前端,需要本機 Postgres;不連正式站、不用真的 Google、不打真的 Gemini。測試呼叫本機 parker-api 建立 House Player(沒有密碼)直接拿到 session token,寫進瀏覽器的 localStorage 當登入狀態,結束後刪掉自己建立的 House Player。Weather Summary 的 Player 測試會經本機 parker-api 打 Open-Meteo,離線會失敗。
 
 ## 正式站冒煙
 

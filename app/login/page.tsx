@@ -1,5 +1,4 @@
 import { AuthShowcase } from "@/components/AuthShowcase";
-import { HousePlayerForm } from "@/components/HousePlayerForm";
 import Link from "next/link";
 
 export default function LoginPage() {
@@ -11,7 +10,6 @@ export default function LoginPage() {
         </h1>
         <div className="flex flex-col items-center gap-4">
           <AuthShowcase />
-          {process.env.NODE_ENV === "development" && <HousePlayerForm />}
           <Link
             href="/"
             className="text-sm text-gray-500 hover:text-gray-700 transition-colors"

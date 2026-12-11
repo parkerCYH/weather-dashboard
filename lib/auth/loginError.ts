@@ -16,18 +16,3 @@ export function exchangeErrorMessage(status: number | null, code: string | null)
   if (status === null) return "連不上登入服務,請稍後再試";
   return loginErrorMessage(code);
 }
-
-export function housePlayerErrorMessage(status: number | null): string {
-  switch (status) {
-    case null:
-      return "連不上登入服務,請確認 parker-api 有啟動";
-    case 401:
-      return "帳號或密碼錯誤";
-    case 404:
-      return "parker-api 沒有開啟 House Player";
-    case 403:
-      return "這個身份沒有 weather 的使用權限";
-    default:
-      return "登入失敗,請稍後再試";
-  }
-}

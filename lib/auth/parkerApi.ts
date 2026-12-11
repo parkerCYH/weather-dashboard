@@ -64,14 +64,6 @@ export function exchangeLoginCode(code: string): Promise<Session> {
   return request;
 }
 
-export function loginHousePlayer(email: string, password: string): Promise<Session> {
-  return parkerFetch<Session>("/auth/house-player/login", {
-    method: "POST",
-    body: { email, password },
-    authenticated: false,
-  });
-}
-
 export interface Me {
   id: string;
   email: string;

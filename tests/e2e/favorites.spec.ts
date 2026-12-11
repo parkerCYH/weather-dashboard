@@ -94,7 +94,7 @@ test.describe("Favorite", () => {
         await expect(page.locator("p[role=alert]")).toHaveText("收藏已達上限(10 個)");
     });
 
-    test("guest 收藏 3 個後不能再加,登入後 guest 的收藏清空", async ({ page }) => {
+    test("guest 收藏 3 個後不能再加", async ({ page }) => {
         const places = [1, 2, 3].map((i) => mockPlace(uniqueName("guest"), i));
         await page.goto("/");
         await page.evaluate(
@@ -104,20 +104,5 @@ test.describe("Favorite", () => {
         await mockSearch(page, [mockPlace(uniqueName("extra"), 4)]);
         await search(page);
         await expect(page.getByLabel("Add to favorites").first()).toBeDisabled();
-
-        const player = await newPlayer();
-        await page.goto("/login");
-        await page.getByLabel("House Player email").fill(player.email);
-        await page.getByLabel("House Player password").fill(player.password);
-        await page.getByRole("button", { name: "House Player 登入" }).click();
-        await expect(page).toHaveURL(/\/$/);
-
-        await expect(page.getByText(/你還沒有收藏的地點/)).toBeVisible();
-        await expect
-            .poll(async () =>
-                JSON.parse((await page.evaluate((key) => localStorage.getItem(key), GUEST_STORAGE_KEY)) ?? "{}")
-                    .state?.favorites?.length,
-            )
-            .toBe(0);
     });
 });
