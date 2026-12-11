@@ -27,3 +27,15 @@ pnpm exec playwright test
 ```
 
 `pnpm verify` 跑 lint、單元測試與 build。Playwright 會自己起本機 parker-api(`../parker-api`)與前端,需要本機 Postgres;不連正式站、不用真的 Google、不打真的 Gemini。Weather Summary 的 Player 測試會經本機 parker-api 打 Open-Meteo,離線會失敗。
+
+## 正式站冒煙
+
+部署完對正式站跑一次,不進預設 e2e:
+
+```bash
+pnpm exec playwright test -c playwright.smoke.config.ts --workers=3
+```
+
+- `SMOKE_WEATHER_URL`:weather 網址,預設 `https://weather-dashboard-nine-omega.vercel.app`。
+- `SMOKE_API_URL`:parker-api 網址,預設 `https://parker-api.vercel.app`。
+- 會在正式資料庫留下的資料:搜尋 Place 會存 Place。不打 Weather Summary、不測限流、不新增或刪除 Favorite、不用 Google 登入。
