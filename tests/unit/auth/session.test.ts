@@ -69,7 +69,7 @@ describe("parkerFetch", () => {
         );
 
         await expect(
-            parkerFetch("/auth/house-player/login", { method: "POST", body: {}, authenticated: false }),
+            parkerFetch("/auth/sign-in", { method: "POST", body: {}, authenticated: false }),
         ).rejects.toMatchObject({ status: 401, code: "invalid_credentials" });
 
         expect(assign).not.toHaveBeenCalled();
