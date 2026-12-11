@@ -4,27 +4,38 @@ import {
     addFavorite,
     createHousePlayer,
     deleteHousePlayers,
-    uniqueName,
+    type FixedPlace,
     type HousePlayer,
 } from "./support/api";
 
 const GUEST_STORAGE_KEY = "weather-guest-favorites";
 const SESSION_KEY = "weather-session";
 
-const coordinateOffset = Math.floor(Math.random() * 6000) / 100;
-
-function mockPlace(name: string, index: number) {
+function mockPlace({ name, lat, lon }: FixedPlace, index: number) {
     return {
         osmType: "coord",
         osmId: `mock-${index}`,
         name,
         class: "place",
         type: "city",
-        lat: 10 + coordinateOffset + index * 0.01,
-        lon: 20 + coordinateOffset + index * 0.01,
+        lat,
+        lon,
         source: "Mock",
     };
 }
+
+const searchPlace: FixedPlace = { name: "e2e-favorite-search", lat: 11.01, lon: 21.01 };
+const fullPlaces: FixedPlace[] = Array.from({ length: 10 }, (_, i) => ({
+    name: `e2e-favorite-full-${i}`,
+    lat: 12 + i * 0.01,
+    lon: 22 + i * 0.01,
+}));
+const eleventhPlace: FixedPlace = { name: "e2e-favorite-eleventh", lat: 13.01, lon: 23.01 };
+const guestPlaces: FixedPlace[] = [1, 2, 3, 4].map((i) => ({
+    name: `e2e-favorite-guest-${i}`,
+    lat: 14 + i * 0.01,
+    lon: 24 + i * 0.01,
+}));
 
 async function mockSearch(page: Page, places: ReturnType<typeof mockPlace>[]) {
     await mockPlaceSearch(page, places);
@@ -60,8 +71,8 @@ test.describe("Favorite", () => {
 
     test("Player 新增、刪除 Favorite,重新整理後還在", async ({ page }) => {
         const player = await newPlayer();
-        const name = uniqueName("place");
-        await mockSearch(page, [mockPlace(name, 1)]);
+        const { name } = searchPlace;
+        await mockSearch(page, [mockPlace(searchPlace, 1)]);
         await setSession(page, player);
         await search(page);
 
@@ -82,10 +93,10 @@ test.describe("Favorite", () => {
 
     test("第 11 個 Favorite 顯示上限訊息", async ({ page }) => {
         const player = await newPlayer();
-        for (let i = 0; i < 10; i++) {
-            expect((await addFavorite(player, uniqueName("full"), i)).status).toBe(201);
+        for (const place of fullPlaces) {
+            expect((await addFavorite(player, place)).status).toBe(201);
         }
-        await mockSearch(page, [mockPlace(uniqueName("eleventh"), 99)]);
+        await mockSearch(page, [mockPlace(eleventhPlace, 99)]);
         await setSession(page, player);
         await search(page);
 
@@ -95,13 +106,13 @@ test.describe("Favorite", () => {
     });
 
     test("guest 收藏 3 個後不能再加", async ({ page }) => {
-        const places = [1, 2, 3].map((i) => mockPlace(uniqueName("guest"), i));
+        const places = guestPlaces.slice(0, 3).map((place, i) => mockPlace(place, i + 1));
         await page.goto("/");
         await page.evaluate(
             ([key, value]) => localStorage.setItem(key, value),
             [GUEST_STORAGE_KEY, JSON.stringify({ state: { favorites: places }, version: 0 })],
         );
-        await mockSearch(page, [mockPlace(uniqueName("extra"), 4)]);
+        await mockSearch(page, [mockPlace(guestPlaces[3], 4)]);
         await search(page);
         await expect(page.getByLabel("Add to favorites").first()).toBeDisabled();
     });

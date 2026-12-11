@@ -30,22 +30,17 @@ export async function deleteHousePlayers(playerIds: string[]) {
     if (!response.ok) throw new Error(`刪除 House Player 失敗:${response.status}`);
 }
 
-const coordinateOffsets = new Map<string, number>();
-
-function coordinateOffsetOf(playerId: string) {
-    let offset = coordinateOffsets.get(playerId);
-    if (offset === undefined) {
-        offset = Math.floor(Math.random() * 6000) / 100;
-        coordinateOffsets.set(playerId, offset);
-    }
-    return offset;
+export interface FixedPlace {
+    name: string;
+    lat: number;
+    lon: number;
 }
 
-export function addFavorite(player: HousePlayer, name: string, index: number) {
+export function addFavorite(player: HousePlayer, place: FixedPlace) {
     return fetch(`${base()}/weather/favorites`, {
         method: "POST",
         headers: { ...json, Authorization: `Bearer ${player.sessionToken}` },
-        body: JSON.stringify({ name, lat: 10 + coordinateOffsetOf(player.playerId) + index * 0.01, lon: 20 + coordinateOffsetOf(player.playerId) + index * 0.01 }),
+        body: JSON.stringify(place),
     });
 }
 
@@ -82,8 +77,4 @@ export async function createLoginCode(): Promise<{ code: string; cleanup: () => 
             });
         },
     };
-}
-
-export function uniqueName(prefix: string) {
-    return `${prefix}-${randomUUID().slice(0, 8)}`;
 }

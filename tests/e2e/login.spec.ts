@@ -5,7 +5,6 @@ import {
     createHousePlayer,
     createLoginCode,
     deleteHousePlayers,
-    uniqueName,
     type HousePlayer,
 } from "./support/api";
 
@@ -51,8 +50,8 @@ test.describe("weather 登入", () => {
 
     test("帶入登入狀態後看得到自己的 Favorite 與 Sign out", async ({ page }) => {
         const player = await newPlayer();
-        const name = uniqueName("fav");
-        expect((await addFavorite(player, name, 1)).status).toBe(201);
+        const name = "e2e-login-favorite";
+        expect((await addFavorite(player, { name, lat: 15.01, lon: 25.01 })).status).toBe(201);
 
         await loginWithSession(page, player);
 
