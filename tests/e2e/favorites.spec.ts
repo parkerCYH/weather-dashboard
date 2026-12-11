@@ -73,7 +73,7 @@ test.describe("Favorite", () => {
 
         await page.getByRole("button", { name: /^Search$/i }).click();
         await page.getByPlaceholder(/Search a place/i).fill("mock");
-            await page.getByLabel("Remove from favorites").first().click();
+        await page.getByLabel("Remove from favorites").first().click();
         await expect(page.getByLabel("Add to favorites").first()).toBeVisible();
 
         await page.reload();

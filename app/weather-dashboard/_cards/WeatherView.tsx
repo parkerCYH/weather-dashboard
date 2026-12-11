@@ -8,7 +8,7 @@ import RainChart from "@/app/weather-dashboard/_charts/RainChart";
 import StatCard from "@/app/weather-dashboard/_charts/StatCard";
 import TempChart from "@/app/weather-dashboard/_charts/TempChart";
 import { parkerFetch } from "@/lib/auth/parkerApi";
-import { UV_INDEX_WARNING } from "@/lib/warning";
+import { isUvWarning } from "@/lib/warning";
 import { apiErrorMessage } from "@/lib/apiErrorMessage";
 import { PlaceCard } from "./PlaceCard";
 import { TodayOverviewCard } from "./TodayOverviewCard";
@@ -74,7 +74,7 @@ export function WeatherView({ city, lat, long }: Props) {
           <StatCard
             title="UV Index"
             metric={results.daily.uv_index_max?.[0].toFixed(1)}
-            {...(results.daily.uv_index_max?.[0] > UV_INDEX_WARNING ? { color: "rose" as const } : {})}
+            {...(isUvWarning(results.daily.uv_index_max?.[0]) ? { color: "rose" as const } : {})}
           />
 
           <StatCard

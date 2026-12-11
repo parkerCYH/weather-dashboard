@@ -5,13 +5,18 @@ import { Input } from "@/components/ui/input";
 import { usePlaceSearch } from "@/lib/hooks/usePlaces";
 import { apiErrorMessage } from "@/lib/apiErrorMessage";
 import { Loader2, Search } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import PlaceSearchItem from "./PlaceSearchItem";
 
 export default function SearchInput() {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const clearTimerOnUnmount = useCallback(
+    () => () => clearTimeout(timerRef.current),
+    [],
+  );
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const next = event.target.value;
@@ -27,7 +32,7 @@ export default function SearchInput() {
 
   return (
     <div className="space-y-4">
-      <div className="relative">
+      <div className="relative" ref={clearTimerOnUnmount}>
         <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
         <Input
           type="text"
