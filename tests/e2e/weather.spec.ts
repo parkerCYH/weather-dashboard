@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createHousePlayer, deleteHousePlayers, type HousePlayer } from "./support/api";
 import { mockForecast, mockPlaceSearch } from "./support/forecast";
+import { OPEN_METEO_STUB_URL } from "./support/local-api";
 
 const SESSION_KEY = "weather-session";
 
@@ -109,5 +110,9 @@ test.describe("Weather Summary", () => {
         await expect(summary).not.toContainText("Generating weather summary", { timeout: 30_000 });
         await expect(summary).not.toContainText("暫時無法使用");
         await expect(summary.locator("p")).toHaveText(/\S{10,}/);
+
+        const stubbed = (await (await fetch(`${OPEN_METEO_STUB_URL}/__requests`)).json()) as string[];
+        expect(stubbed.length).toBeGreaterThan(0);
+        expect(stubbed.every((path) => path.startsWith("/v1/forecast?"))).toBe(true);
     });
 });

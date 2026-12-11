@@ -10,3 +10,4 @@ export function assertLocalApiUrl(apiUrl: string): URL {
 
 export const API_URL = process.env.E2E_API_URL ?? "http://localhost:3211";
 export const WEB_URL = process.env.E2E_WEB_URL ?? "http://localhost:3204";
+export const OPEN_METEO_STUB_URL = process.env.E2E_OPEN_METEO_STUB_URL ?? "http://127.0.0.1:3212";
