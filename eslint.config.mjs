@@ -22,6 +22,29 @@ const eslintConfig = defineConfig([
             '@tanstack/query': pluginQuery,
         },
     },
+    {
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name=/^(useEffect|useLayoutEffect)$/]",
+                    message: '改用 useMountEffect 或不用 effect 的寫法',
+                },
+                {
+                    selector:
+                        "MemberExpression[object.name='React'][property.name=/^(useEffect|useLayoutEffect)$/]",
+                    message: '改用 useMountEffect 或不用 effect 的寫法',
+                },
+            ],
+        },
+    },
+    {
+        files: ['lib/hooks/useMountEffect.ts'],
+        rules: {
+            'no-restricted-syntax': 'off',
+        },
+    },
     // Override default ignores of eslint-config-next.
     globalIgnores([
         // Default ignores of eslint-config-next:
