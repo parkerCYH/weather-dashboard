@@ -66,6 +66,7 @@
         "eslint-config-prettier": "^10.1.8",
         "jsdom": "^29.0.0",
         "prettier": "^3.8.1",
+        "tsx": "^4.19.2",
         "vercel": "^50.32.5",
         "vitest": "^4.1.0"
     },
