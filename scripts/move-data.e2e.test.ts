@@ -311,6 +311,42 @@ describe('搬資料', () => {
         expect(running.code).toBe(0);
     });
 
+    it('帳號的每個欄位都跟來源相同,含頭像和 Email 驗證狀態,輸出只有筆數和結果', async () => {
+        await sql(
+            sourceUrl,
+            `update app_auth.players set avatar_url = 'https://example.test/avatar.png', email_verified = false
+       where id = '${FAVORITE_ONLY}'`,
+        );
+        const { code, output } = await move();
+        expect(output.trim().split('\n')).toEqual([
+            'weather.places:來源 2 筆,目的地 2 筆,內容相同',
+            'auth.players:來源 3 筆,目的地 3 筆,內容相同',
+            'weather.favorites:來源 2 筆,目的地 2 筆,內容相同',
+            '完成:全部搬完並核對通過',
+        ]);
+        expect(code).toBe(0);
+
+        const fields = (row: string) =>
+            `select to_jsonb(t)::text as row from (${row}) t order by 1`;
+        const expected = await sql(
+            sourceUrl,
+            fields(`select id, email, email_verified, name, avatar_url, created_at, updated_at
+        from app_auth.players where id <> '${UNUSED}'`),
+        );
+        const written = await sql(
+            targetUrl,
+            fields(`select id, email, "emailVerified" as email_verified, name, image as avatar_url,
+          "createdAt" as created_at, "updatedAt" as updated_at from auth.players`),
+        );
+        expect(written).toEqual(expected);
+        expect(
+            await sql(
+                targetUrl,
+                `select image, "emailVerified" from auth.players where id = '${FAVORITE_ONLY}'`,
+            ),
+        ).toEqual([{ image: 'https://example.test/avatar.png', emailVerified: false }]);
+    });
+
     it('搬過來的人用 parker 登入,看得到原本的收藏', async () => {
         expect((await move()).code).toBe(0);
         process.env.DATABASE_URL = targetUrl;
