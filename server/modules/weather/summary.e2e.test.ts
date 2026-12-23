@@ -6,7 +6,7 @@ import { openMeteoBody, resetWeatherRuntimeForTest } from "./testing";
 const BASE = "/api/v1/weather";
 const original = { ...env };
 let aiRequests: { url: string; headers: Headers; body: string }[] = [];
-let aiStatus = 500;
+const aiStatus = 500;
 
 beforeEach(() => {
   resetWeatherRuntimeForTest();
