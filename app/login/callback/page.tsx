@@ -1,8 +1,10 @@
 "use client";
 
+import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { loginErrorMessage } from "@/lib/auth/loginError";
+import { forgetReturnPath, readReturnPath } from "@/lib/auth/returnPath";
 import { useSession } from "@/lib/auth/useAuth";
 import { useFavoritesStore } from "@/lib/stores/favoritesStore";
 import { useMountEffect } from "@/lib/hooks/useMountEffect";
@@ -30,10 +32,12 @@ function SigningIn() {
 
 function CompleteLogin() {
   const router = useRouter();
+  const [returnPath] = useState(readReturnPath);
 
   useMountEffect(() => {
     useFavoritesStore.getState().clear();
-    router.replace("/");
+    forgetReturnPath();
+    router.replace(returnPath as Route);
   });
 
   return <SigningIn />;

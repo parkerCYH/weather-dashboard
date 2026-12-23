@@ -27,7 +27,9 @@ async function expiredSessionOnDashboard(page: Page) {
     await mockForecast(page);
     await page.route("**/api/v1/weather/summary?**", (route) => route.fulfill({ json: { summary: "晴天" } }));
     const playerId = await loginAsTestAccount(page);
+    const favoritesLoaded = page.waitForResponse("**/api/v1/weather/favorites");
     await page.goto(DASHBOARD, { waitUntil: "networkidle" });
+    await favoritesLoaded;
     await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
     await expireSession(playerId);
     await page.getByLabel("Save location").click();
