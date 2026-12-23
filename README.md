@@ -6,6 +6,8 @@ weather 是天氣儀表板(Next.js),自己的後端掛在同一個專案,路徑 
 
 ## 本機怎麼跑
 
+用 Node 24(`package.json` 的 `engines.node` 是 `24.x`,`.node-version` 是 24)。
+
 1. 要走 Google 登入才需要起本機 parker-api(見外層 repo `docs/services/parker-api/`);本機可改用測試帳號。
 2. 起自己的資料庫(Postgres 18,port 5434、資料庫 `weather_dashboard`)並跑 migration。
 3. 安裝套件並啟動,port 3004:
