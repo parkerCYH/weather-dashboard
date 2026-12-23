@@ -35,7 +35,7 @@ async function mockSearch(page: Page, places: ReturnType<typeof mockPlace>[]) {
 }
 
 async function search(page: Page) {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /^Search$/i }).click();
     await page.getByPlaceholder(/Search a place/i).fill("mock");
     await expect(page.getByText(/Mock/).first()).toBeVisible();
