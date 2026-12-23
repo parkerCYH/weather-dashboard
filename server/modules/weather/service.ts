@@ -1,0 +1,128 @@
+import { lookupNominatim, searchNominatim } from "./nominatim-client";
+import { fetchWeather, type WeatherData, weatherDataSchema } from "./open-meteo-client";
+import { findPlaceById, findPlacesByName, insertPlaceIfAbsent, type PlaceRow } from "./repository";
+import type { places } from "./schema";
+import { weatherRuntime } from "./store";
+
+const SEARCH_LIMIT = 5;
+const FORECAST_TTL_SECONDS = 3600;
+const FORECAST_DECIMALS = 2;
+const PLACE_COORDINATE_DECIMALS = 4;
+export class PlaceRejected extends Error {}
+
+export interface PlaceInput {
+  osmType?: string;
+  osmId?: string;
+  name?: string;
+  class?: string;
+  type?: string;
+  lat: number;
+  lon: number;
+}
+
+export interface PlaceResult {
+  id: string;
+  osmType: string | null;
+  osmId: string | null;
+  name: string;
+  class: string | null;
+  type: string | null;
+  lat: number;
+  lon: number;
+  source: string;
+}
+
+function toResult(row: PlaceRow): PlaceResult {
+  return {
+    id: row.id,
+    osmType: row.osmType,
+    osmId: row.osmId,
+    name: row.name,
+    class: row.class,
+    type: row.type,
+    lat: row.lat,
+    lon: row.lon,
+    source: row.source,
+  };
+}
+
+function round(value: number, decimals: number): number {
+  return Number(value.toFixed(decimals));
+}
+
+function isOsmInput(input: PlaceInput): input is PlaceInput & { osmType: string; osmId: string } {
+  return Boolean(input.osmType && input.osmId);
+}
+
+function coordinatePlaceId(lat: number, lon: number): string {
+  return `coord:${lat.toFixed(PLACE_COORDINATE_DECIMALS)},${lon.toFixed(PLACE_COORDINATE_DECIMALS)}`;
+}
+
+function placeIdOf(input: PlaceInput): string {
+  if (isOsmInput(input)) return `${input.osmType}:${input.osmId}`;
+  return coordinatePlaceId(round(input.lat, PLACE_COORDINATE_DECIMALS), round(input.lon, PLACE_COORDINATE_DECIMALS));
+}
+
+async function resolvePlace(input: PlaceInput): Promise<typeof places.$inferInsert> {
+  if (!isOsmInput(input)) {
+    const lat = round(input.lat, PLACE_COORDINATE_DECIMALS);
+    const lon = round(input.lon, PLACE_COORDINATE_DECIMALS);
+    return {
+      id: coordinatePlaceId(lat, lon),
+      osmType: null,
+      osmId: null,
+      name: input.name ?? `${lat}, ${lon}`,
+      class: input.class ?? null,
+      type: input.type ?? null,
+      lat,
+      lon,
+      source: "coordinates",
+    };
+  }
+  const id = placeIdOf(input);
+  const stored = await findPlaceById(id);
+  if (stored && stored.source === "Nominatim" && (input.name === undefined || input.name === stored.name)) {
+    return stored;
+  }
+  const found = await lookupNominatim(input.osmType, input.osmId);
+  if (!found || (input.name !== undefined && input.name !== found.name)) throw new PlaceRejected();
+  return {
+    id,
+    osmType: found.osmType,
+    osmId: found.osmId,
+    name: found.name,
+    class: found.class,
+    type: found.type,
+    lat: found.lat,
+    lon: found.lon,
+    source: "Nominatim",
+  };
+}
+
+export async function savePlace(input: PlaceInput): Promise<PlaceResult> {
+  return toResult(await insertPlaceIfAbsent(await resolvePlace(input)));
+}
+
+export async function searchPlaces(
+  query: string,
+): Promise<{ source: "database" | "nominatim"; results: PlaceResult[] }> {
+  const stored = (await findPlacesByName(query, SEARCH_LIMIT)).map(toResult);
+  if (stored.length >= SEARCH_LIMIT) return { source: "database", results: stored };
+
+  const found = await Promise.all((await searchNominatim(query, SEARCH_LIMIT)).map(savePlace));
+  const known = new Set(stored.map((place) => place.id));
+  return { source: "nominatim", results: [...stored, ...found.filter((place) => !known.has(place.id))] };
+}
+
+export async function getForecast(latitude: number, longitude: number): Promise<WeatherData & { cached: boolean }> {
+  const lat = round(latitude, FORECAST_DECIMALS);
+  const lon = round(longitude, FORECAST_DECIMALS);
+  const key = `weather:forecast:${lat}:${lon}`;
+  const cached = weatherDataSchema.safeParse(await weatherRuntime.store.get(key));
+  if (cached.success) return { ...cached.data, cached: true };
+
+  const fresh = await fetchWeather(lat, lon);
+  await weatherRuntime.store.set(key, fresh, FORECAST_TTL_SECONDS);
+  return { ...fresh, cached: false };
+}
+
