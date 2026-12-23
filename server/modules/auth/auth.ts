@@ -4,6 +4,7 @@ import { pool } from "../../shared/db";
 import { env } from "../../shared/env";
 import { PROVIDER_ID, upsertPlayerWithAccount, type Profile } from "./player";
 import { testAccounts } from "./test-accounts";
+import { logAuthEvent } from "../../shared/error-scrub";
 
 export const AUTH_BASE_PATH = "/api/v1/weather/auth";
 const DAY_SECONDS = 86400;
@@ -33,6 +34,7 @@ export const auth = betterAuth({
   databaseHooks: {
     account: { create: { before: discardTokens }, update: { before: discardTokens } },
   },
+  logger: { log: logAuthEvent },
   onAPIError: { errorURL: "/login/callback" },
   telemetry: { enabled: false },
   plugins: [

@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client } from 'pg';
+import { databaseErrorCode } from '../server/shared/error-scrub';
 
 const url = process.env.MIGRATE_TARGET_DATABASE_URL;
 
@@ -22,7 +23,7 @@ if (!url) {
         console.log('migration 完成');
     } catch (error) {
         console.error(
-            `migration 失敗。錯誤代碼 ${String((error as { code?: unknown }).code ?? '不明')}`,
+            `migration 失敗。錯誤代碼 ${databaseErrorCode(error)}`,
         );
         process.exitCode = 1;
     }

@@ -2,6 +2,7 @@ import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import { AiUnavailable } from "../ai";
 import { readPlayerId } from "../auth";
 import { reportError } from "../../shared/error-report";
+import { formatError } from "../../shared/error-scrub";
 import { addFavorite, FavoriteLimitReached, listFavorites, removeFavorite } from "./favorites-service";
 import { getForecast, getWeatherSummary, PlaceRejected, savePlace, searchPlaces } from "./service";
 import { weatherDataSchema } from "./open-meteo-client";
@@ -231,7 +232,7 @@ weatherRoutes.openapi(summaryRoute, async (c) => {
     return c.json(await getWeatherSummary(latitude, longitude), 200);
   } catch (error) {
     if (!(error instanceof AiUnavailable)) throw error;
-    console.error(error);
+    console.error(formatError(error));
     reportError(c, error, 503);
     return c.json({ error: "ai_unavailable" }, 503);
   }

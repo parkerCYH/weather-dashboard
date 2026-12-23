@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { Client } from 'pg';
+import { databaseErrorCode } from '../server/shared/error-scrub';
 
 class MoveRefused extends Error {}
 
@@ -147,11 +148,10 @@ async function main() {
 try {
     await main();
 } catch (error) {
-    const code = (error as { code?: unknown }).code;
     console.error(
         error instanceof MoveRefused
             ? error.message
-            : `失敗,什麼都沒寫入。錯誤代碼 ${String(code ?? '不明')}`,
+            : `失敗,什麼都沒寫入。錯誤代碼 ${databaseErrorCode(error)}`,
     );
     process.exitCode = 1;
 }
