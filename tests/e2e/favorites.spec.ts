@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockPlaceSearch } from "./support/forecast";
-import { addFavorite, loginAsTestAccount, type FixedPlace } from "./support/api";
+import { addFavorite, deleteTestAccounts, loginAsTestAccount, type FixedPlace } from "./support/api";
 
 const GUEST_STORAGE_KEY = "weather-guest-favorites";
 
@@ -42,6 +42,8 @@ async function search(page: Page) {
 }
 
 test.describe("Favorite", () => {
+    test.afterAll(() => deleteTestAccounts("e2e-favorite-%"));
+
     test("Player 新增、刪除 Favorite,重新整理後還在", async ({ page }) => {
         const { name } = searchPlace;
         await mockSearch(page, [mockPlace(searchPlace, 1)]);

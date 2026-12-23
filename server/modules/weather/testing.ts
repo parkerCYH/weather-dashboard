@@ -1,6 +1,6 @@
 import { eq, like } from "drizzle-orm";
 import { db } from "../../shared/db";
-import { places } from "./schema";
+import { favorites, places } from "./schema";
 import { HOURLY_REQUEST_LIMIT, WINDOW_SECONDS, rateLimitKey } from "./rate-limit";
 import { createMemoryStore, weatherRuntime } from "./store";
 
@@ -16,6 +16,10 @@ export async function deletePlacesNamedLike(pattern: string) {
 
 export async function deletePlaceById(id: string) {
   await db.delete(places).where(eq(places.id, id));
+}
+
+export async function deleteFavoritesOfPlayer(playerId: string) {
+  await db.delete(favorites).where(eq(favorites.playerId, playerId));
 }
 
 export async function findPlaceRowsById(id: string) {

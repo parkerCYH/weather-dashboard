@@ -1,17 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { assertLocalWeatherDatabase } from "../../server/shared/local-database-guard";
-import { loginAsTestAccount } from "./support/api";
-import { DATABASE_URL, WEB_URL } from "./support/local-api";
+import { deleteTestAccounts, loginAsTestAccount } from "./support/api";
+import { WEB_URL } from "./support/local-api";
 
 const PREFIX = "e2e-qa-own-place";
 
 test.describe("登入後的收藏與摘要都走自己的後端", () => {
-    test.afterAll(async () => {
-        assertLocalWeatherDatabase(DATABASE_URL);
-        process.env.DATABASE_URL = DATABASE_URL;
-        const { deletePlacesNamedLike } = await import("../../server/modules/weather/testing");
-        await deletePlacesNamedLike(`${PREFIX}-%`);
-    });
+    test.afterAll(() => deleteTestAccounts(`${PREFIX}-%`));
 
     test("Player 收藏搜到的地點,摘要打自己的後端,AI 沒設定時顯示暫時無法使用", async ({ page, request }) => {
         for (let index = 0; index < 5; index += 1) {

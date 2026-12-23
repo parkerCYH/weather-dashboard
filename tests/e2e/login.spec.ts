@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addFavorite, loginAsTestAccount } from "./support/api";
+import { addFavorite, deleteTestAccounts, loginAsTestAccount } from "./support/api";
 
 const ERROR_CASES = [
     ["access_denied", "你取消了 Google 登入"],
@@ -9,6 +9,8 @@ const ERROR_CASES = [
 ] as const;
 
 test.describe("weather 登入", () => {
+    test.afterAll(() => deleteTestAccounts("e2e-login-%"));
+
     test("登入頁只有 Google 登入與 guest 入口", async ({ page }) => {
         await page.goto("/login");
 
@@ -62,10 +64,17 @@ test.describe("weather 登入", () => {
 
     test("從登入服務回來後清掉訪客收藏並回首頁", async ({ page }) => {
         await loginAsTestAccount(page);
+        await page.goto("/login");
+        await page.evaluate(() => {
+            const favorite = { name: "guest", lat: 1, lon: 2, osmType: "coord", osmId: "1" };
+            localStorage.setItem("weather-guest-favorites", JSON.stringify({ state: { favorites: [favorite] }, version: 0 }));
+        });
         await page.goto("/login/callback");
 
         await expect(page).not.toHaveURL(/\/login\/callback/);
         await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+        const stored = await page.evaluate(() => localStorage.getItem("weather-guest-favorites"));
+        expect(JSON.parse(stored!).state.favorites).toEqual([]);
     });
 
     test("登出後回到訪客,舊 cookie 打收藏回 401", async ({ page }) => {

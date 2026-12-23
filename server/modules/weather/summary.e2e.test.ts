@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../../app";
 import { env } from "../../shared/env";
+import { deletePlayerRows } from "../auth/testing";
 import { openMeteoBody, resetWeatherRuntimeForTest } from "./testing";
 
 const BASE = "/api/v1/weather";
 const original = { ...env };
 let aiRequests: { url: string; headers: Headers; body: string }[] = [];
 const aiStatus = 500;
+const createdIds: string[] = [];
 
 beforeEach(() => {
   resetWeatherRuntimeForTest();
@@ -25,7 +27,8 @@ beforeEach(() => {
     }),
   );
 });
-afterEach(() => {
+afterEach(async () => {
+  for (const id of createdIds.splice(0)) await deletePlayerRows(id);
   Object.assign(env, original);
   delete process.env.AI_GATEWAY_API_KEY;
   vi.unstubAllGlobals();
@@ -33,6 +36,7 @@ afterEach(() => {
 
 async function summary() {
   const account = await app.request(`${BASE}/auth/test-accounts`, { method: "POST" });
+  createdIds.push(((await account.json()) as { id: string }).id);
   const cookie = (account.headers.get("set-cookie") ?? "").split(";")[0]!;
   return app.request(`${BASE}/summary?latitude=25.03&longitude=121.56`, { headers: { cookie } });
 }

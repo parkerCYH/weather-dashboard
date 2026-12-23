@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { assertLocalWeatherDatabase } from "../../server/shared/local-database-guard";
-import { loginAsTestAccount } from "./support/api";
+import { deleteTestAccounts, loginAsTestAccount } from "./support/api";
 import { mockForecast, mockPlaceSearch } from "./support/forecast";
 import { DATABASE_URL } from "./support/local-api";
 
@@ -89,7 +89,11 @@ test.describe("訪客走自己的後端", () => {
             expect(saved.status()).toBe(200);
         }
         const requested: string[] = [];
-        page.on("request", (sent) => requested.push(sent.url()));
+        const dataRequests: URL[] = [];
+        page.on("request", (sent) => {
+            requested.push(sent.url());
+            if (["fetch", "xhr"].includes(sent.resourceType())) dataRequests.push(new URL(sent.url()));
+        });
 
         await page.goto("/");
         await page.getByRole("button", { name: /^Search$/i }).click();
@@ -110,10 +114,14 @@ test.describe("訪客走自己的後端", () => {
         const paths = requested.map((url) => new URL(url).pathname);
         expect(paths).toContain("/api/v1/weather/places/search");
         expect(paths).toContain("/api/v1/weather/forecast");
+        const own = new URL(page.url()).origin;
+        expect(dataRequests.filter((url) => url.origin !== own).map((url) => url.href)).toEqual([]);
     });
 });
 
 test.describe("Weather Summary", () => {
+    test.afterAll(() => deleteTestAccounts());
+
     test("guest 看到登入提示", async ({ page }) => {
         await mockForecast(page);
         await page.goto("/weather-dashboard?lat=25.04&lon=121.53&city=Taipei");

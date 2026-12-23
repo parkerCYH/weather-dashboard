@@ -69,6 +69,8 @@ afterAll(async () => {
     if (parker) await stopParkerApi(parker);
     const data = await weatherData();
     for (const id of findParkerPlayerIds(email)) await data.deletePlayerRows(id);
+    const { deletePlacesNamedLike } = await import("../../server/modules/weather/testing");
+    await deletePlacesNamedLike("full-login-place");
     deleteParkerPlayer(email);
 });
 
