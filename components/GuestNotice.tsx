@@ -5,8 +5,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSession } from "@/lib/auth/useAuth";
 
 export function GuestNotice() {
-  const { player } = useSession();
-  if (player) return null;
+  const { player, isAwaitingPlayer } = useSession();
+  if (player || isAwaitingPlayer) return null;
   return (
     <Alert className="mb-6">
       <AlertCircle className="h-4 w-4" />

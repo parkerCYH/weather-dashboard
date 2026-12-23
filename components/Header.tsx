@@ -8,7 +8,7 @@ import { logout } from "@/lib/auth/authApi";
 import { sessionKey, useSession } from "@/lib/auth/useAuth";
 
 export function Header() {
-    const { player } = useSession();
+    const { player, isAwaitingPlayer } = useSession();
     const router = useRouter();
     const queryClient = useQueryClient();
 
@@ -44,7 +44,7 @@ export function Header() {
                             Sign out
                         </button>
                     </div>
-                ) : (
+                ) : isAwaitingPlayer ? null : (
                     <div className="flex items-center gap-3">
                         <Badge variant="secondary" className="text-xs">Guest</Badge>
                         <Link

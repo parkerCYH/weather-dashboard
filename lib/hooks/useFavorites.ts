@@ -33,7 +33,7 @@ function useServerFavorites(enabled: boolean) {
 }
 
 export function useFavorites(): { favorites: PlaceResult[]; isLoading: boolean } {
-    const { player } = useSession();
+    const { player, isAwaitingPlayer } = useSession();
     const storeList = useFavoritesStore((s) => s.favorites);
     const serverQuery = useServerFavorites(!!player);
 
@@ -43,6 +43,7 @@ export function useFavorites(): { favorites: PlaceResult[]; isLoading: boolean }
             isLoading: serverQuery.isLoading,
         };
     }
+    if (isAwaitingPlayer) return { favorites: [], isLoading: true };
     return { favorites: storeList, isLoading: false };
 }
 
