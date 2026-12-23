@@ -1,12 +1,12 @@
 # weather
 
-weather 是天氣儀表板(Next.js),自己的後端掛在同一個專案,路徑 `/api/v1/weather/*`。查天氣、搜尋 Place、存 Place 打自己的後端;Weather Summary、Favorite 與登入打 parker-api。國家與城市下拉選單讀前端靜態檔(`lib/locations.ts`),不打 API。畫面上的警告標記(紫外線 > 7、風速 > 20、24 小時雨量 > 10mm)在前端判斷。
+weather 是天氣儀表板(Next.js),自己的後端掛在同一個專案,路徑 `/api/v1/weather/*`。查天氣、搜尋 Place、存 Place 打自己的後端;Weather Summary、Favorite 與登入也打自己的後端;只有登入時會到 parker-api(標準登入服務)。國家與城市下拉選單讀前端靜態檔(`lib/locations.ts`),不打 API。畫面上的警告標記(紫外線 > 7、風速 > 20、24 小時雨量 > 10mm)在前端判斷。
 
 訪客(guest)可查天氣、搜尋與收藏最多 3 個 Place(存在瀏覽器);登入後才看得到 Weather Summary,登入成功時 guest 收藏會清空。登入頁只有 Google 登入與 guest 入口;Parker 手動測用自己的 Google 帳號登入。
 
 ## 本機怎麼跑
 
-1. 登入、收藏、Weather Summary 要先起本機 parker-api(見外層 repo `docs/services/parker-api/`)。
+1. 要走 Google 登入才需要起本機 parker-api(見外層 repo `docs/services/parker-api/`);本機可改用測試帳號。
 2. 起自己的資料庫(Postgres 18,port 5434、資料庫 `weather_dashboard`)並跑 migration。
 3. 安裝套件並啟動,port 3004:
 
@@ -21,7 +21,11 @@ DATABASE_URL=postgres://weather:weather@localhost:5434/weather_dashboard pnpm de
 
 ## 環境變數
 
-- `NEXT_PUBLIC_PARKER_API_URL`:parker-api 的網址,預設 `http://localhost:3002`。
+- `APP_URL`:weather 自己的網址,預設 `http://localhost:3004`。
+- `BETTER_AUTH_SECRET`:簽 cookie 的密鑰,正式環境一定要設。
+- `PARKER_AUTH_URL`:登入服務網址,預設 `http://localhost:3002/api/v1/auth/better/oauth2`。
+- `PARKER_CLIENT_ID`、`PARKER_CLIENT_SECRET`:在 parker-api 用 `pnpm oauth-client create` 登記拿到,導回網址是 `<APP_URL>/api/v1/weather/auth/callback/parker`。
+- `TEST_ACCOUNTS_ENABLED`:設 `true` 才開 `POST /api/v1/weather/auth/test-accounts`;`VERCEL_ENV=production` 或資料庫不是本機 `weather_dashboard` 時一律 404。
 - `DATABASE_URL`:自己的 Postgres 連線字串。
 - `KV_REST_API_URL`、`KV_REST_API_TOKEN`:Upstash Redis,給快取與流量限制用;沒設定就用記憶體。
 - `SENTRY_DSN`:錯誤紀錄,沒設定就不送。
@@ -36,7 +40,15 @@ pnpm test:api
 pnpm exec playwright test
 ```
 
-`pnpm verify` 跑 lint、單元測試與 build。`pnpm test:api` 打本機 5434 的 `weather_dashboard`,連到別的資料庫會拒絕執行。Playwright 會自己起本機 parker-api(`../parker-api`)與本專案(先跑 migration),需要 parker-api 與本專案的兩個本機 Postgres;不連正式站、不用真的 Google、不打真的 Gemini。測試呼叫本機 parker-api 建立 House Player(沒有密碼)直接拿到 session token,寫進瀏覽器的 localStorage 當登入狀態,結束後刪掉自己建立的 House Player。Weather Summary 的 Player 測試會經本機 parker-api 打 Open-Meteo,離線會失敗。
+`pnpm verify` 跑 lint、單元測試與 build。`pnpm test:api` 打本機 5434 的 `weather_dashboard`,連到別的資料庫會拒絕執行。Playwright 會自己起 Open-Meteo 替身與本專案(先跑 migration),只需要本專案的本機 Postgres;用測試帳號登入,不啟動 parker-api、不連正式站、不用真的 Google、不呼叫真的 AI。
+
+完整登入測試不放進 CI,要手動跑:
+
+```bash
+pnpm test:full-login
+```
+
+它需要旁邊的 `../parker-api`(已 `pnpm install`、有 `.env`、資料庫已跑 migration,預設 5433,可用 `PARKER_DATABASE_URL` 改)、本專案的資料庫,以及空著的 port 3002。測試會自己啟動與關掉 parker-api,Google 用替身。
 
 ## 正式站冒煙
 
@@ -47,7 +59,6 @@ pnpm exec playwright test -c playwright.smoke.config.ts --workers=3
 ```
 
 - `SMOKE_WEATHER_URL`:weather 網址,預設 `https://weather-dashboard-nine-omega.vercel.app`。
-- `SMOKE_API_URL`:parker-api 網址,預設 `https://parker-api.vercel.app`。
 - 會在正式資料庫留下的資料:搜尋 Place 會存 Place。不打 Weather Summary、不測限流、不新增或刪除 Favorite、不用 Google 登入。
 
 ## AI 入口
