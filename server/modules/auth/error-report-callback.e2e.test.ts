@@ -49,8 +49,8 @@ describe("登入端點沒接住的查詢錯誤", () => {
 
     expect(response.status).toBe(500);
     const sent = JSON.stringify(vi.mocked(Sentry.captureEvent).mock.calls);
-    expect(sent).toContain("code=23505");
-    expect(output()).toContain("code=23505");
+    expect(sent).toContain("code=23505 table=players constraint=players_email_unique");
+    expect(output()).toContain("code=23505 table=players constraint=players_email_unique");
     for (const leak of ["SECRET", "王小明", "params:"]) {
       expect(sent).not.toContain(leak);
       expect(output()).not.toContain(leak);
