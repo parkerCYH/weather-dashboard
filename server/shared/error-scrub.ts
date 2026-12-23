@@ -49,36 +49,37 @@ export function stackFrames(error: Error) {
     .reverse();
 }
 
-export function exceptionChain(error: Error) {
+function causeChain(error: unknown) {
   const chain: Error[] = [];
-  let current: unknown = error;
+  let current = error;
   while (current instanceof Error && chain.length < 5 && !chain.includes(current)) {
     chain.push(current);
     current = current.cause;
   }
+  return chain;
+}
 
-  return chain.reverse().map((link) => ({
-    type: link.constructor.name,
-    value: describeError(link),
-    stacktrace: { frames: stackFrames(link) },
-  }));
+export function exceptionChain(error: Error) {
+  return causeChain(error)
+    .reverse()
+    .map((link) => ({
+      type: link.constructor.name,
+      value: describeError(link),
+      stacktrace: { frames: stackFrames(link) },
+    }));
+}
+
+function formatLink(link: Error, depth: number) {
+  return [
+    `${depth ? "cause: " : ""}${link.constructor.name}: ${describeError(link)}`,
+    ...stackFrames(link).map((frame) => `    at ${frame.function} (${frame.filename}:${frame.lineno}:${frame.colno})`).reverse(),
+  ].join("\n");
 }
 
 export function formatError(error: unknown): string {
   if (typeof error === "string") return maskMessage(error);
   if (!(error instanceof Error)) return MASK;
-  return exceptionChain(error)
-    .reverse()
-    .map(({ type, value, stacktrace }, depth) =>
-      [
-        `${depth ? "cause: " : ""}${type}: ${value}`,
-        ...stacktrace.frames
-          .slice()
-          .reverse()
-          .map((frame) => `    at ${frame.function} (${frame.filename}:${frame.lineno}:${frame.colno})`),
-      ].join("\n"),
-    )
-    .join("\n");
+  return causeChain(error).map(formatLink).join("\n");
 }
 
 export function logAuthEvent(level: string, ...values: unknown[]) {
@@ -87,11 +88,6 @@ export function logAuthEvent(level: string, ...values: unknown[]) {
 }
 
 export function databaseErrorCode(error: unknown): string {
-  let current: unknown = error;
-  for (let depth = 0; current instanceof Error && depth < 5; depth += 1) {
-    const { code } = current as { code?: unknown };
-    if (code !== undefined) return String(code);
-    current = current.cause;
-  }
-  return "不明";
+  const coded = causeChain(error).find((link) => "code" in link && link.code !== undefined) as { code?: unknown } | undefined;
+  return coded ? String(coded.code) : "不明";
 }

@@ -35,7 +35,7 @@ export const auth = betterAuth({
     account: { create: { before: discardTokens }, update: { before: discardTokens } },
   },
   logger: { log: logAuthEvent },
-  onAPIError: { errorURL: "/login/callback" },
+  onAPIError: { throw: true, errorURL: "/login/callback" },
   telemetry: { enabled: false },
   plugins: [
     genericOAuth({
