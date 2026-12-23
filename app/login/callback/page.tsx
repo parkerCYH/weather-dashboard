@@ -2,35 +2,35 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { ApiError } from "@/lib/apiError";
-import { exchangeLoginCode } from "@/lib/auth/parkerApi";
-import { exchangeErrorMessage, loginErrorMessage } from "@/lib/auth/loginError";
-import { completeLogin } from "@/lib/auth/completeLogin";
+import { useQueryClient } from "@tanstack/react-query";
+import { fetchPlayer } from "@/lib/auth/authApi";
+import { loginErrorMessage } from "@/lib/auth/loginError";
+import { sessionKey } from "@/lib/auth/useAuth";
+import { useFavoritesStore } from "@/lib/stores/favoritesStore";
 import { useMountEffect } from "@/lib/hooks/useMountEffect";
 
 function Callback() {
   const router = useRouter();
   const params = useSearchParams();
-  const code = params.get("code");
+  const queryClient = useQueryClient();
   const error = params.get("error");
-  const [exchangeFailure, setExchangeFailure] = useState<string | null>(null);
-  const failure = error || !code ? loginErrorMessage(error) : exchangeFailure;
+  const [sessionFailure, setSessionFailure] = useState<string | null>(null);
+  const failure = error ? loginErrorMessage(error) : sessionFailure;
 
   useMountEffect(() => {
     window.history.replaceState(window.history.state, "", window.location.pathname);
-    if (!code || error) return;
-    exchangeLoginCode(code)
-      .then((session) => {
-        completeLogin(session);
+    if (error) return;
+    fetchPlayer()
+      .then((player) => {
+        if (!player) {
+          setSessionFailure(loginErrorMessage(null));
+          return;
+        }
+        useFavoritesStore.getState().clear();
+        queryClient.setQueryData(sessionKey, player);
         router.replace("/");
       })
-      .catch((caught: unknown) => {
-        setExchangeFailure(
-          caught instanceof ApiError
-            ? exchangeErrorMessage(caught.status, caught.code)
-            : loginErrorMessage(null),
-        );
-      });
+      .catch(() => setSessionFailure(loginErrorMessage(null)));
   });
 
   if (failure) {

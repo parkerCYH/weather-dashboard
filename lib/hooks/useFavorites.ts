@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/apiError";
-import { parkerFetch } from "@/lib/auth/parkerApi";
+import { weatherFetch } from "@/lib/weatherApi";
 import { useSession } from "@/lib/auth/useAuth";
 import {
     fromServerPlace,
@@ -25,7 +25,7 @@ function useServerFavorites(enabled: boolean) {
         queryKey: favoriteKeys.all,
         enabled,
         queryFn: async () => {
-            const data = await parkerFetch<{ favorites: ServerPlace[] }>("/weather/favorites");
+            const data = await weatherFetch<{ favorites: ServerPlace[] }>("/favorites");
             return data.favorites.map(fromServerPlace);
         },
         staleTime: 5 * 60 * 1000,
@@ -33,11 +33,12 @@ function useServerFavorites(enabled: boolean) {
 }
 
 export function useFavorites(): { favorites: PlaceResult[]; isLoading: boolean } {
-    const session = useSession();
+    const { player, isLoading } = useSession();
     const storeList = useFavoritesStore((s) => s.favorites);
-    const serverQuery = useServerFavorites(!!session);
+    const serverQuery = useServerFavorites(!!player);
 
-    if (session) {
+    if (isLoading) return { favorites: [], isLoading };
+    if (player) {
         return {
             favorites: serverQuery.data ?? [],
             isLoading: serverQuery.isLoading,
@@ -52,9 +53,9 @@ export function useIsFavorite(place: PlaceResult): boolean {
 }
 
 export function useIsAtFavoritesLimit(): boolean {
-    const session = useSession();
+    const { player } = useSession();
     const storeCount = useFavoritesStore((s) => s.favorites.length);
-    if (session) return false;
+    if (player) return false;
     return storeCount >= GUEST_LIMIT;
 }
 
@@ -67,13 +68,13 @@ export function favoriteErrorMessage(error: unknown): string | null {
 }
 
 export function useAddFavorite() {
-    const session = useSession();
+    const { player, isLoading } = useSession();
     const queryClient = useQueryClient();
     const storeAdd = useFavoritesStore((s) => s.addFavorite);
 
     const serverMutation = useMutation({
         mutationFn: (place: PlaceResult) =>
-            parkerFetch<ServerPlace>("/weather/favorites", {
+            weatherFetch<ServerPlace>("/favorites", {
                 method: "POST",
                 body: toFavoriteBody(place),
             }),
@@ -84,7 +85,8 @@ export function useAddFavorite() {
 
     return {
         addFavorite: (place: PlaceResult) => {
-            if (session) {
+            if (isLoading) return;
+            if (player) {
                 serverMutation.mutate(place);
             } else {
                 storeAdd(place);
@@ -96,14 +98,14 @@ export function useAddFavorite() {
 }
 
 export function useRemoveFavorite() {
-    const session = useSession();
+    const { player, isLoading } = useSession();
     const queryClient = useQueryClient();
     const storeRemove = useFavoritesStore((s) => s.removeFavorite);
 
     const serverMutation = useMutation({
         mutationFn: (place: PlaceResult) =>
-            parkerFetch<void>(
-                `/weather/favorites/${encodeURIComponent(placeIdOf(place))}`,
+            weatherFetch<void>(
+                `/favorites/${encodeURIComponent(placeIdOf(place))}`,
                 { method: "DELETE" },
             ),
         onMutate: async (place) => {
@@ -124,7 +126,8 @@ export function useRemoveFavorite() {
 
     return {
         removeFavorite: (place: PlaceResult) => {
-            if (session) {
+            if (isLoading) return;
+            if (player) {
                 serverMutation.mutate(place);
             } else {
                 storeRemove(place.osmType, String(place.osmId));

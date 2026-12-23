@@ -1,26 +1,26 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { fetchMe, logout } from "@/lib/auth/parkerApi";
-import { useSession } from "@/lib/auth/useAuth";
+import { logout } from "@/lib/auth/authApi";
+import { sessionKey, useSession } from "@/lib/auth/useAuth";
 
 export function Header() {
-    const session = useSession();
+    const { player, isLoading } = useSession();
     const router = useRouter();
     const queryClient = useQueryClient();
-    const me = useQuery({
-        queryKey: ["me", session?.playerId],
-        queryFn: fetchMe,
-        enabled: !!session,
-        retry: false,
-    });
 
     const handleSignOut = async () => {
-        await logout();
-        queryClient.clear();
+        try {
+            await logout();
+        } catch {
+            await queryClient.invalidateQueries({ queryKey: sessionKey });
+            return;
+        }
+        queryClient.setQueryData(sessionKey, null);
+        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
         router.push("/");
     };
 
@@ -32,10 +32,10 @@ export function Header() {
                     Parker Dashboard
                 </Link>
 
-                {session ? (
+                {isLoading ? null : player ? (
                     <div className="flex items-center gap-4">
                         <span className="text-sm text-gray-700" data-testid="player-name">
-                            {me.data?.name}
+                            {player.name}
                         </span>
                         <button
                             className="rounded-md bg-black px-4 py-2 text-sm font-semibold text-white  transition-colors hover:cursor-pointer"

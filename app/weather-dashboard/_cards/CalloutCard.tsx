@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
-import { parkerFetch } from "@/lib/auth/parkerApi";
+import { weatherFetch } from "@/lib/weatherApi";
 import { useSession } from "@/lib/auth/useAuth";
 import { shouldShowWarning } from "@/lib/warning";
 
@@ -14,20 +14,20 @@ type Props = {
 };
 
 function CalloutCard({ weatherData, lat, long }: Props) {
-  const session = useSession();
+  const { player, isLoading } = useSession();
   const warning = shouldShowWarning(weatherData);
 
   const summary = useQuery({
-    queryKey: ["summary", session?.playerId, lat, long],
+    queryKey: ["summary", player?.id, lat, long],
     queryFn: () =>
-      parkerFetch<{ summary: string }>(
-        `/weather/summary?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(long)}`,
+      weatherFetch<{ summary: string }>(
+        `/summary?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(long)}`,
       ),
-    enabled: !!session,
+    enabled: !!player,
     retry: false,
   });
 
-  const loading = !!session && summary.isPending;
+  const loading = isLoading || (!!player && summary.isPending);
 
   const bgColor = warning ? "bg-yellow-50" : "bg-blue-50";
   const borderColor = warning ? "border-yellow-200" : "border-blue-200";
@@ -35,7 +35,7 @@ function CalloutCard({ weatherData, lat, long }: Props) {
   const textColor = warning ? "text-yellow-900" : "text-blue-900";
 
   let content: React.ReactNode;
-  if (!session) {
+  if (!isLoading && !player) {
     content = (
       <>
         登入後才看得到 Weather Summary,{" "}
