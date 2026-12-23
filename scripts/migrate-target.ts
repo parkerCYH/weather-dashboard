@@ -1,8 +1,4 @@
-import { resolve } from 'node:path';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { Client } from 'pg';
-import { databaseErrorCode } from '../server/shared/error-scrub';
+import { applyMigrationsAndReport } from './apply-migrations';
 
 const url = process.env.MIGRATE_TARGET_DATABASE_URL;
 
@@ -10,21 +6,5 @@ if (!url) {
     console.error('拒絕執行:沒有設定 MIGRATE_TARGET_DATABASE_URL');
     process.exitCode = 1;
 } else {
-    try {
-        const client = new Client({ connectionString: url });
-        await client.connect();
-        try {
-            await migrate(drizzle(client), {
-                migrationsFolder: resolve(import.meta.dirname, '../drizzle'),
-            });
-        } finally {
-            await client.end();
-        }
-        console.log('migration 完成');
-    } catch (error) {
-        console.error(
-            `migration 失敗。錯誤代碼 ${databaseErrorCode(error)}`,
-        );
-        process.exitCode = 1;
-    }
+    await applyMigrationsAndReport(url);
 }
