@@ -1,5 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { weatherRoutes } from "./modules/weather/routes";
+import { weatherRoutes } from "./modules/weather";
 import { env } from "./shared/env";
 import { errorHandler } from "./shared/error-handler";
 

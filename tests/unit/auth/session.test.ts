@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, parkerFetch } from "@/lib/auth/parkerApi";
+import { ApiError } from "@/lib/apiError";
+import { parkerFetch } from "@/lib/auth/parkerApi";
 import { clearSession, getSession, resetSessionCache, setSession } from "@/lib/auth/sessionStore";
 
 const SESSION = { playerId: "p1", sessionToken: "token-1" };

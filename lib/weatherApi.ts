@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/auth/parkerApi";
+import { ApiError } from "@/lib/apiError";
 
 export async function weatherFetch<T>(path: string): Promise<T> {
   let response: Response;

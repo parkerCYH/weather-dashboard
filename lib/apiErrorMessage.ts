@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/auth/parkerApi";
+import { ApiError } from "@/lib/apiError";
 
 export function apiErrorMessage(error: unknown): string {
     if (error instanceof ApiError && error.status === 429) {

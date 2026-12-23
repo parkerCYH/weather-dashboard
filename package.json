@@ -14,7 +14,7 @@
         "test:e2e:homepage": "playwright test tests/e2e/homepage.spec.ts --reporter=list --workers=1",
         "test:e2e:login": "playwright test tests/e2e/login.spec.ts --reporter=list --workers=1",
         "test:e2e:favorites": "playwright test tests/e2e/favorites.spec.ts --reporter=list --workers=1",
-        "verify": "eslint && vitest run && next build",
+        "verify": "eslint && vitest run && vitest run --config vitest.shared.config.ts && next build",
         "test:e2e": "playwright test --reporter=list --workers=1",
         "test:api": "vitest run --config vitest.api.config.ts",
         "db:generate": "drizzle-kit generate",

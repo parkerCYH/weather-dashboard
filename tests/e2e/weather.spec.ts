@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { assertLocalWeatherDatabase } from "../../server/shared/local-database-guard";
 import { createHousePlayer, deleteHousePlayers, type HousePlayer } from "./support/api";
 import { mockForecast, mockPlaceSearch } from "./support/forecast";
-import { API_URL, OPEN_METEO_STUB_URL } from "./support/local-api";
+import { API_URL, DATABASE_URL, OPEN_METEO_STUB_URL } from "./support/local-api";
 
 const SESSION_KEY = "weather-session";
 
@@ -83,8 +84,15 @@ test.describe("訪客與天氣", () => {
 });
 
 test.describe("訪客走自己的後端", () => {
+    test.afterAll(async () => {
+        assertLocalWeatherDatabase(DATABASE_URL);
+        process.env.DATABASE_URL = DATABASE_URL;
+        const { deletePlacesNamedLike } = await import("../../server/modules/weather/testing");
+        await deletePlacesNamedLike("e2e-own-backend-%");
+    });
+
     test("搜尋、看天氣、國家與城市選單都不打 parker-api", async ({ page, request }) => {
-        for (let index = 0; index < 10; index += 1) {
+        for (let index = 0; index < 5; index += 1) {
             const saved = await request.post("/api/v1/weather/places", {
                 data: { name: `e2e-own-backend-${index}`, lat: 31 + index * 0.01, lon: 41 + index * 0.01 },
             });

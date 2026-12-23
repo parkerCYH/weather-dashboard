@@ -2,7 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { ApiError, exchangeLoginCode } from "@/lib/auth/parkerApi";
+import { ApiError } from "@/lib/apiError";
+import { exchangeLoginCode } from "@/lib/auth/parkerApi";
 import { exchangeErrorMessage, loginErrorMessage } from "@/lib/auth/loginError";
 import { completeLogin } from "@/lib/auth/completeLogin";
 import { useMountEffect } from "@/lib/hooks/useMountEffect";

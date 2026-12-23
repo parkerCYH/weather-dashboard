@@ -1,16 +1,8 @@
+import { ApiError } from "@/lib/apiError";
 import { clearSession, getSession, type Session } from "@/lib/auth/sessionStore";
 
 export const PARKER_API_URL =
   process.env.NEXT_PUBLIC_PARKER_API_URL ?? "http://localhost:3002";
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number | null,
-    readonly code: string | null,
-  ) {
-    super(`parker-api request failed: ${status ?? "network"} ${code ?? ""}`.trim());
-  }
-}
 
 interface RequestOptions {
   method?: string;

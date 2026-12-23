@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ApiError, parkerFetch } from "@/lib/auth/parkerApi";
+import { ApiError } from "@/lib/apiError";
+import { parkerFetch } from "@/lib/auth/parkerApi";
 import { useSession } from "@/lib/auth/useAuth";
 import {
     fromServerPlace,
