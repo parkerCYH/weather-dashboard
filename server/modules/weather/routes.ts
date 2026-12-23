@@ -91,7 +91,8 @@ const searchRoute = createRoute({
 });
 
 weatherRoutes.openapi(searchRoute, async (c) => {
-  return c.json(await searchPlaces(c.req.valid("query").q), 200);
+  const found = await searchPlaces(c.req.valid("query").q, (error) => reportError(c, error, 200));
+  return c.json(found, 200);
 });
 
 const savePlaceRoute = createRoute({

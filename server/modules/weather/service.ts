@@ -99,22 +99,24 @@ export async function savePlace(input: PlaceInput): Promise<PlaceResult> {
   return toResult(await insertPlaceIfAbsent(await resolvePlace(input)));
 }
 
-async function saveSearchResults(results: NominatimPlace[]): Promise<PlaceResult[]> {
+async function saveSearchResults(results: NominatimPlace[], onSaveFailed: (error: Error) => void): Promise<PlaceResult[]> {
   const saved = await Promise.allSettled(results.map((place) => insertPlaceIfAbsent(fromNominatim(place))));
   return saved.flatMap((outcome) => {
     if (outcome.status === "fulfilled") return [toResult(outcome.value)];
     console.error(formatError(outcome.reason));
+    onSaveFailed(outcome.reason);
     return [];
   });
 }
 
 export async function searchPlaces(
   query: string,
+  onSaveFailed: (error: Error) => void,
 ): Promise<{ source: "database" | "nominatim"; results: PlaceResult[] }> {
   const stored = (await findPlacesByName(query, SEARCH_LIMIT)).map(toResult);
   if (stored.length >= SEARCH_LIMIT) return { source: "database", results: stored };
 
-  const found = await saveSearchResults(await searchNominatim(query, SEARCH_LIMIT));
+  const found = await saveSearchResults(await searchNominatim(query, SEARCH_LIMIT), onSaveFailed);
   const known = new Set(stored.map((place) => place.id));
   return { source: "nominatim", results: [...stored, ...found.filter((place) => !known.has(place.id))] };
 }

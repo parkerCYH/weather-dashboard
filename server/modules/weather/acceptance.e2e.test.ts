@@ -1,15 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../../app";
-import { deletePlaceById, findPlaceRowsById, openMeteoBody, resetWeatherRuntimeForTest } from "./testing";
+import { deletePlaceById, findPlaceRowsById, openMeteoBody, resetWeatherRuntimeForTest, nominatimItem } from "./testing";
 
 const HOUR_START = new Date("2027-01-01T10:00:00.000Z");
 const MINUTE = 60_000;
 
 function nominatimBody(osmId: number, name: string) {
-  return [
-    { osm_type: "node", osm_id: osmId, display_name: name, class: "place", type: "city", lat: "25.0330", lon: "121.5654" },
-  ];
+  return [nominatimItem(osmId, name)];
 }
 
 describe("weather acceptance", () => {

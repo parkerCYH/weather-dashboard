@@ -32,6 +32,18 @@ export async function useUpAllButLastRateLimitSlot(ip: string) {
   }
 }
 
+export function nominatimItem(osmId: number, name: string) {
+  return {
+    osm_type: "node",
+    osm_id: osmId,
+    display_name: name,
+    class: "place",
+    type: "city",
+    lat: "25.0330",
+    lon: "121.5654",
+  };
+}
+
 export const openMeteoBody = {
   latitude: 25.03,
   longitude: 121.56,

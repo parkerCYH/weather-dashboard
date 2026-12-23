@@ -1,24 +1,19 @@
+import * as Sentry from "@sentry/node";
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../../app";
 import { env } from "../../shared/env";
 import { deletePlayerRows } from "../auth/testing";
-import { deletePlacesNamedLike, findPlaceRowsById, resetWeatherRuntimeForTest, weatherRuntime } from "./testing";
+import { deletePlacesNamedLike, findPlaceRowsById, nominatimItem, resetWeatherRuntimeForTest, weatherRuntime } from "./testing";
+
+vi.mock("@sentry/node", () => ({ init: vi.fn(), captureEvent: vi.fn(), flush: vi.fn(async () => true) }));
+vi.mock("../../shared/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../shared/env")>();
+  return { env: { ...actual.env, SENTRY_DSN: "https://key@example.invalid/1" } };
+});
 
 function randomOsmId() {
   return 900000000 + Math.floor(Math.random() * 99999999);
-}
-
-function nominatimItem(osmId: number, name: string) {
-  return {
-    osm_type: "node",
-    osm_id: osmId,
-    display_name: name,
-    class: "place",
-    type: "city",
-    lat: "25.0330",
-    lon: "121.5654",
-  };
 }
 
 const ip = () => ({ "x-forwarded-for": randomUUID() });
@@ -33,6 +28,7 @@ describe("weather place search", () => {
     tag = `search-test-${randomUUID()}`;
     resetWeatherRuntimeForTest();
     fetchMock.mockReset();
+    vi.mocked(Sentry.captureEvent).mockClear();
     vi.stubGlobal("fetch", fetchMock);
   });
 
@@ -96,6 +92,10 @@ describe("weather place search", () => {
     expect(res.status).toBe(200);
     expect((await resultsOf(res)).map((place) => place.id)).toEqual([`node:${good}`]);
     expect(log).toHaveBeenCalledTimes(1);
+    expect(Sentry.captureEvent).toHaveBeenCalledTimes(1);
+    const event = vi.mocked(Sentry.captureEvent).mock.calls[0]![0];
+    expect(event.tags).toMatchObject({ route: "/api/v1/weather/places/search", status_code: "200" });
+    expect(JSON.stringify(event)).not.toContain(tag);
   });
 
   describe.each(["places", "favorites"])("POST /%s verification", (resource) => {

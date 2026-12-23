@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../../app";
 import { env } from "../../shared/env";
 import { HOURLY_REQUEST_LIMIT } from "./rate-limit";
-import { deletePlaceById, deletePlacesNamedLike, findPlaceRowsById, openMeteoBody, resetWeatherRuntimeForTest, useUpAllButLastRateLimitSlot } from "./testing";
+import { deletePlaceById, deletePlacesNamedLike, findPlaceRowsById, openMeteoBody, resetWeatherRuntimeForTest, useUpAllButLastRateLimitSlot, nominatimItem } from "./testing";
 
 vi.mock("../../shared/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../shared/env")>();
@@ -16,17 +16,7 @@ const originalOpenMeteoUrl = env.OPEN_METEO_URL;
 const ip = () => ({ "x-forwarded-for": `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
 
 function nominatimBody(osmId: number, name: string) {
-  return [
-    {
-      osm_type: "node",
-      osm_id: osmId,
-      display_name: name,
-      class: "place",
-      type: "city",
-      lat: "25.0330",
-      lon: "121.5654",
-    },
-  ];
+  return [nominatimItem(osmId, name)];
 }
 
 describe("weather routes", () => {
