@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 const databaseUrl = process.env.DATABASE_URL ?? "postgres://weather:weather@localhost:5434/weather_dashboard";
 process.env.VITEST_DB_URL = databaseUrl;
@@ -8,6 +8,7 @@ export default defineConfig({
         environment: "node",
         globalSetup: ["./vitest.global-setup.ts"],
         include: ["server/**/*.test.ts", "scripts/**/*.test.ts"],
+        exclude: [...configDefaults.exclude, "scripts/**/*.full-login.test.ts"],
         testTimeout: 30_000,
         hookTimeout: 30_000,
         env: {

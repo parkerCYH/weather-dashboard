@@ -5,7 +5,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const root = resolve(import.meta.dirname, '../..');
+const root = resolve(import.meta.dirname, '..');
 const adminUrl = process.env.DATABASE_URL!;
 const names = ['move_real_source_test', 'move_real_target_test'] as const;
 const [sourceUrl, targetUrl] = names.map((name) =>
