@@ -14,7 +14,7 @@ test.describe("weather 正式站頁面", () => {
         await page.goto("/");
         await page.getByRole("button", { name: /^Search$/i }).click();
         await page.getByPlaceholder(/Search a place/i).fill("taipei");
-        await page.getByText("臺北市, 臺灣").first().click();
+        await page.getByText(/^臺北市.*臺灣$/).first().click();
         await expect(page).toHaveURL(/\/weather-dashboard\?lat=/);
         await expect(page.getByTestId("weather-summary")).toBeVisible({ timeout: 30_000 });
         await expect(page.locator("p[role=alert]")).toHaveCount(0);
