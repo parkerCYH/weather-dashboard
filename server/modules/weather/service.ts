@@ -1,5 +1,6 @@
 import { generateWeatherSummary } from "../ai";
-import { lookupNominatim, searchNominatim } from "./nominatim-client";
+import { formatError } from "../../shared/error-scrub";
+import { lookupNominatim, type NominatimPlace, searchNominatim } from "./nominatim-client";
 import { fetchWeather, type WeatherData, weatherDataSchema } from "./open-meteo-client";
 import { findPlaceById, findPlacesByName, insertPlaceIfAbsent, type PlaceRow } from "./repository";
 import type { places } from "./schema";
@@ -64,6 +65,10 @@ export function placeIdOf(input: PlaceInput): string {
   return coordinatePlaceId(round(input.lat, PLACE_COORDINATE_DECIMALS), round(input.lon, PLACE_COORDINATE_DECIMALS));
 }
 
+function fromNominatim(place: NominatimPlace): typeof places.$inferInsert {
+  return { ...place, id: placeIdOf(place), source: "Nominatim" };
+}
+
 export async function resolvePlace(input: PlaceInput): Promise<typeof places.$inferInsert> {
   if (!isOsmInput(input)) {
     const lat = round(input.lat, PLACE_COORDINATE_DECIMALS);
@@ -87,21 +92,20 @@ export async function resolvePlace(input: PlaceInput): Promise<typeof places.$in
   }
   const found = await lookupNominatim(input.osmType, input.osmId);
   if (!found || (input.name !== undefined && input.name !== found.name)) throw new PlaceRejected();
-  return {
-    id,
-    osmType: found.osmType,
-    osmId: found.osmId,
-    name: found.name,
-    class: found.class,
-    type: found.type,
-    lat: found.lat,
-    lon: found.lon,
-    source: "Nominatim",
-  };
+  return fromNominatim(found);
 }
 
 export async function savePlace(input: PlaceInput): Promise<PlaceResult> {
   return toResult(await insertPlaceIfAbsent(await resolvePlace(input)));
+}
+
+async function saveSearchResults(results: NominatimPlace[]): Promise<PlaceResult[]> {
+  const saved = await Promise.allSettled(results.map((place) => insertPlaceIfAbsent(fromNominatim(place))));
+  return saved.flatMap((outcome) => {
+    if (outcome.status === "fulfilled") return [toResult(outcome.value)];
+    console.error(formatError(outcome.reason));
+    return [];
+  });
 }
 
 export async function searchPlaces(
@@ -110,7 +114,7 @@ export async function searchPlaces(
   const stored = (await findPlacesByName(query, SEARCH_LIMIT)).map(toResult);
   if (stored.length >= SEARCH_LIMIT) return { source: "database", results: stored };
 
-  const found = await Promise.all((await searchNominatim(query, SEARCH_LIMIT)).map(savePlace));
+  const found = await saveSearchResults(await searchNominatim(query, SEARCH_LIMIT));
   const known = new Set(stored.map((place) => place.id));
   return { source: "nominatim", results: [...stored, ...found.filter((place) => !known.has(place.id))] };
 }

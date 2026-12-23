@@ -29,15 +29,13 @@ const nominatimSchema = z.array(
 
 let nominatimQueue: Promise<unknown> = Promise.resolve();
 
+function waitForNextSlot() {
+  return new Promise((resolve) => setTimeout(resolve, weatherRuntime.nominatimIntervalMs));
+}
+
 function throttleNominatim<T>(task: () => Promise<T>): Promise<T> {
-  const run = nominatimQueue.then(async () => {
-    try {
-      return await task();
-    } finally {
-      await new Promise((resolve) => setTimeout(resolve, weatherRuntime.nominatimIntervalMs));
-    }
-  });
-  nominatimQueue = run.catch(() => undefined);
+  const run = nominatimQueue.then(task);
+  nominatimQueue = run.catch(() => undefined).then(waitForNextSlot);
   return run;
 }
 
