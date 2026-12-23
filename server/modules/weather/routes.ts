@@ -1,5 +1,9 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
-import { getForecast, PlaceRejected, savePlace, searchPlaces } from "./service";
+import { AiUnavailable } from "../ai";
+import { readPlayerId } from "../auth";
+import { reportError } from "../../shared/error-report";
+import { addFavorite, FavoriteLimitReached, listFavorites, removeFavorite } from "./favorites-service";
+import { getForecast, getWeatherSummary, PlaceRejected, savePlace, searchPlaces } from "./service";
 import { weatherDataSchema } from "./open-meteo-client";
 import { weatherRateLimit } from "./rate-limit";
 
@@ -120,3 +124,115 @@ weatherRoutes.openapi(savePlaceRoute, async (c) => {
   }
 });
 
+
+const unauthorized = {
+  description: "沒有有效的 session(guest)",
+  content: { "application/json": { schema: errorSchema } },
+};
+
+const listFavoritesRoute = createRoute({
+  method: "get",
+  path: "/favorites",
+  tags: ["weather"],
+  summary: "列出自己的 Favorite(需要登入)",
+  responses: {
+    200: {
+      description: "Favorite 的 Place,依收藏時間排序",
+      content: { "application/json": { schema: z.object({ favorites: z.array(placeSchema) }) } },
+    },
+    401: unauthorized,
+    429: rateLimited,
+  },
+});
+
+weatherRoutes.openapi(listFavoritesRoute, async (c) => {
+  const playerId = await readPlayerId(c);
+  if (!playerId) return c.json({ error: "unauthorized" }, 401);
+  return c.json({ favorites: await listFavorites(playerId) }, 200);
+});
+
+const addFavoriteRoute = createRoute({
+  method: "post",
+  path: "/favorites",
+  tags: ["weather"],
+  summary: "收藏一個 Place,沒存過就一起存;最多 10 個,重複收藏回既有的(需要登入)",
+  request: { body: { required: true, content: { "application/json": { schema: placeBodySchema } } } },
+  responses: {
+    200: { description: "已經收藏過", content: { "application/json": { schema: placeSchema } } },
+    201: { description: "新增成功", content: { "application/json": { schema: placeSchema } } },
+    400: invalidPlace,
+    401: unauthorized,
+    409: { description: "已經收藏 10 個", content: { "application/json": { schema: errorSchema } } },
+    429: rateLimited,
+  },
+});
+
+weatherRoutes.openapi(addFavoriteRoute, async (c) => {
+  const playerId = await readPlayerId(c);
+  if (!playerId) return c.json({ error: "unauthorized" }, 401);
+  try {
+    const { place, created } = await addFavorite(playerId, c.req.valid("json"));
+    return created ? c.json(place, 201) : c.json(place, 200);
+  } catch (error) {
+    if (error instanceof PlaceRejected) return c.json({ error: "invalid_place" }, 400);
+    if (error instanceof FavoriteLimitReached) return c.json({ error: "favorite_limit_reached" }, 409);
+    throw error;
+  }
+});
+
+const deleteFavoriteRoute = createRoute({
+  method: "delete",
+  path: "/favorites/{placeId}",
+  tags: ["weather"],
+  summary: "刪除自己的一個 Favorite,Place 本身保留(需要登入)",
+  request: { params: z.object({ placeId: z.string().min(1).max(200) }) },
+  responses: {
+    204: { description: "已刪除" },
+    401: unauthorized,
+    404: { description: "沒有這個 Favorite", content: { "application/json": { schema: errorSchema } } },
+    429: rateLimited,
+  },
+});
+
+weatherRoutes.openapi(deleteFavoriteRoute, async (c) => {
+  const playerId = await readPlayerId(c);
+  if (!playerId) return c.json({ error: "unauthorized" }, 401);
+  if (!(await removeFavorite(playerId, c.req.valid("param").placeId))) return c.json({ error: "not_found" }, 404);
+  return c.body(null, 204);
+});
+
+const summaryRoute = createRoute({
+  method: "get",
+  path: "/summary",
+  tags: ["weather"],
+  summary: "查經緯度的 Weather Summary(繁體中文口語摘要,以 Place + 小時快取 1 小時,需要登入)",
+  request: {
+    query: z.object({
+      latitude: z.coerce.number().min(-90).max(90),
+      longitude: z.coerce.number().min(-180).max(180),
+    }),
+  },
+  responses: {
+    200: {
+      description: "Weather Summary",
+      content: { "application/json": { schema: z.object({ summary: z.string(), cached: z.boolean() }) } },
+    },
+    401: unauthorized,
+    429: rateLimited,
+    503: { description: "AI 暫時無法使用", content: { "application/json": { schema: errorSchema } } },
+  },
+});
+
+weatherRoutes.openapi(summaryRoute, async (c) => {
+  const playerId = await readPlayerId(c);
+  if (!playerId) return c.json({ error: "unauthorized" }, 401);
+  const { latitude, longitude } = c.req.valid("query");
+  try {
+    return c.json(await getWeatherSummary(latitude, longitude), 200);
+  } catch (error) {
+    if (!(error instanceof AiUnavailable)) throw error;
+    console.error(error);
+    reportError(c, error, 503);
+    return c.json({ error: "ai_unavailable" }, 503);
+  }
+});

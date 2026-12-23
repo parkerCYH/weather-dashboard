@@ -49,3 +49,12 @@ pnpm exec playwright test -c playwright.smoke.config.ts --workers=3
 - `SMOKE_WEATHER_URL`:weather 網址,預設 `https://weather-dashboard-nine-omega.vercel.app`。
 - `SMOKE_API_URL`:parker-api 網址,預設 `https://parker-api.vercel.app`。
 - 會在正式資料庫留下的資料:搜尋 Place 會存 Place。不打 Weather Summary、不測限流、不新增或刪除 Favorite、不用 Google 登入。
+
+## AI 入口
+
+天氣摘要用 `AI_PROVIDER` 手動切換,不會自動換另一個入口。
+
+- `gateway`(預設):Vercel AI Gateway,模型由 `AI_GATEWAY_MODEL` 決定。
+- `google`:要同時設 `GOOGLE_GENERATIVE_AI_API_KEY` 與 `AI_GOOGLE_MODEL`。
+
+切到 `google` 免費金鑰以後,送去的內容會被 Google 拿去改進產品。

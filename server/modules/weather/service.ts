@@ -1,3 +1,4 @@
+import { generateWeatherSummary } from "../ai";
 import { lookupNominatim, searchNominatim } from "./nominatim-client";
 import { fetchWeather, type WeatherData, weatherDataSchema } from "./open-meteo-client";
 import { findPlaceById, findPlacesByName, insertPlaceIfAbsent, type PlaceRow } from "./repository";
@@ -32,7 +33,7 @@ export interface PlaceResult {
   source: string;
 }
 
-function toResult(row: PlaceRow): PlaceResult {
+export function toResult(row: PlaceRow): PlaceResult {
   return {
     id: row.id,
     osmType: row.osmType,
@@ -58,12 +59,12 @@ function coordinatePlaceId(lat: number, lon: number): string {
   return `coord:${lat.toFixed(PLACE_COORDINATE_DECIMALS)},${lon.toFixed(PLACE_COORDINATE_DECIMALS)}`;
 }
 
-function placeIdOf(input: PlaceInput): string {
+export function placeIdOf(input: PlaceInput): string {
   if (isOsmInput(input)) return `${input.osmType}:${input.osmId}`;
   return coordinatePlaceId(round(input.lat, PLACE_COORDINATE_DECIMALS), round(input.lon, PLACE_COORDINATE_DECIMALS));
 }
 
-async function resolvePlace(input: PlaceInput): Promise<typeof places.$inferInsert> {
+export async function resolvePlace(input: PlaceInput): Promise<typeof places.$inferInsert> {
   if (!isOsmInput(input)) {
     const lat = round(input.lat, PLACE_COORDINATE_DECIMALS);
     const lon = round(input.lon, PLACE_COORDINATE_DECIMALS);
@@ -126,3 +127,18 @@ export async function getForecast(latitude: number, longitude: number): Promise<
   return { ...fresh, cached: false };
 }
 
+
+const SUMMARY_TTL_SECONDS = 3600;
+
+export async function getWeatherSummary(latitude: number, longitude: number): Promise<{ summary: string; cached: boolean }> {
+  const lat = round(latitude, FORECAST_DECIMALS);
+  const lon = round(longitude, FORECAST_DECIMALS);
+  const hour = Math.floor(Date.now() / (SUMMARY_TTL_SECONDS * 1000));
+  const key = `weather:summary:${lat}:${lon}:${hour}`;
+  const cached = await weatherRuntime.store.get(key);
+  if (typeof cached === "string" && cached !== "") return { summary: cached, cached: true };
+
+  const summary = await generateWeatherSummary(await getForecast(lat, lon));
+  await weatherRuntime.store.set(key, summary, SUMMARY_TTL_SECONDS);
+  return { summary, cached: false };
+}

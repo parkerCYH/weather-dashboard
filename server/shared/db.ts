@@ -3,10 +3,14 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { env } from "./env";
 
-const pool = new Pool({
+export const pool = new Pool({
   connectionString: env.DATABASE_URL,
   idleTimeoutMillis: 5000,
 });
+
+if (!env.DATABASE_URL) {
+  pool.connect = () => Promise.reject(new Error("DATABASE_URL is not set"));
+}
 
 attachDatabasePool(pool);
 
