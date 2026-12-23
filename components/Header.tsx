@@ -8,7 +8,7 @@ import { logout } from "@/lib/auth/authApi";
 import { sessionKey, useSession } from "@/lib/auth/useAuth";
 
 export function Header() {
-    const { player, isLoading } = useSession();
+    const { player } = useSession();
     const router = useRouter();
     const queryClient = useQueryClient();
 
@@ -32,7 +32,7 @@ export function Header() {
                     Parker Dashboard
                 </Link>
 
-                {isLoading ? null : player ? (
+                {player ? (
                     <div className="flex items-center gap-4">
                         <span className="text-sm text-gray-700" data-testid="player-name">
                             {player.name}

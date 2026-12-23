@@ -1,4 +1,4 @@
-import { API_URL, WEB_URL, assertLocalApiUrl } from "./local-api";
+import { WEB_URL, assertLocalApiUrl } from "./local-api";
 import { acquireRunLock } from "./run-lock";
 
 const WARM_UP_PATHS = ["/", "/login", "/login/callback", "/weather-dashboard", "/api/v1/weather/health"];
@@ -10,7 +10,7 @@ async function warmUpPages() {
 }
 
 export default async function globalSetup() {
-    assertLocalApiUrl(API_URL);
+    assertLocalApiUrl(WEB_URL);
     await warmUpPages();
     return acquireRunLock();
 }

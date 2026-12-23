@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const API_URL = process.env.SMOKE_API_URL ?? "https://parker-api.vercel.app";
-const WEATHER = `${API_URL}/api/v1/weather`;
+const WEATHER = "/api/v1/weather";
 const FORECAST = `${WEATHER}/forecast?latitude=25.04&longitude=121.53`;
 
 test.describe("weather 正式站頁面", () => {
@@ -50,20 +49,20 @@ test.describe("weather 正式站頁面", () => {
     });
 });
 
-test.describe("parker-api 正式站 weather", () => {
-    test("查天氣不帶 token 回 200", async ({ request }) => {
+test.describe("weather 正式站 API", () => {
+    test("查天氣不登入回 200", async ({ request }) => {
         expect((await request.get(FORECAST)).status()).toBe(200);
     });
 
-    test("搜尋 Place 不帶 token 回 200", async ({ request }) => {
+    test("搜尋 Place 不登入 回 200", async ({ request }) => {
         expect((await request.get(`${WEATHER}/places/search?q=Taipei`)).status()).toBe(200);
     });
 
-    test("Favorite 不帶 token 回 401", async ({ request }) => {
+    test("Favorite 不登入 回 401", async ({ request }) => {
         expect((await request.get(`${WEATHER}/favorites`)).status()).toBe(401);
     });
 
-    test("Weather Summary 不帶 token 回 401", async ({ request }) => {
+    test("Weather Summary 不登入 回 401", async ({ request }) => {
         expect((await request.get(`${WEATHER}/summary?latitude=25.04&longitude=121.53`)).status()).toBe(401);
     });
 });

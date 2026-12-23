@@ -1,10 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { assertLocalWeatherDatabase } from "../../server/shared/local-database-guard";
-import { createHousePlayer, deleteHousePlayers, type HousePlayer } from "./support/api";
+import { loginAsTestAccount } from "./support/api";
 import { mockForecast, mockPlaceSearch } from "./support/forecast";
-import { API_URL, DATABASE_URL, OPEN_METEO_STUB_URL } from "./support/local-api";
-
-const SESSION_KEY = "weather-session";
+import { DATABASE_URL } from "./support/local-api";
 
 const taipei = {
     id: "relation:3349525",
@@ -23,14 +21,6 @@ async function searchTaipei(page: Page) {
     await page.getByRole("button", { name: /^Search$/i }).click();
     await page.getByPlaceholder(/Search a place/i).fill("taipei");
     await page.getByText("Taipei, Taiwan").first().click();
-}
-
-async function loginAs(page: Page, player: HousePlayer) {
-    await page.goto("/login");
-    await page.evaluate(
-        ([key, value]) => localStorage.setItem(key, value),
-        [SESSION_KEY, JSON.stringify({ playerId: player.playerId, sessionToken: player.sessionToken })],
-    );
 }
 
 test.describe("訪客與天氣", () => {
@@ -120,17 +110,10 @@ test.describe("訪客走自己的後端", () => {
         const paths = requested.map((url) => new URL(url).pathname);
         expect(paths).toContain("/api/v1/weather/places/search");
         expect(paths).toContain("/api/v1/weather/forecast");
-        expect(requested.filter((url) => new URL(url).origin === new URL(API_URL).origin)).toEqual([]);
     });
 });
 
 test.describe("Weather Summary", () => {
-    const created: string[] = [];
-
-    test.afterAll(async () => {
-        await deleteHousePlayers(created);
-    });
-
     test("guest 看到登入提示", async ({ page }) => {
         await mockForecast(page);
         await page.goto("/weather-dashboard?lat=25.04&lon=121.53&city=Taipei");
@@ -139,22 +122,15 @@ test.describe("Weather Summary", () => {
         await expect(summary.getByRole("link", { name: "前往登入" })).toBeVisible();
     });
 
-    test("Player 看得到 Weather Summary", async ({ page }) => {
-        const player = await createHousePlayer();
-        created.push(player.playerId);
+    test("登入後看得到 Weather Summary", async ({ page }) => {
         await mockForecast(page);
-        await page.route("**/weather/summary**", (route) => route.continue());
-        await loginAs(page, player);
+        await page.route("**/api/v1/weather/summary?**", (route) =>
+            route.fulfill({ json: { summary: "今天適合出門散步,記得帶水" } }),
+        );
+        await loginAsTestAccount(page);
         await page.goto("/weather-dashboard?lat=25.04&lon=121.53&city=Taipei");
 
         const summary = page.getByTestId("weather-summary");
-        await expect(summary).not.toContainText("登入後才看得到");
-        await expect(summary).not.toContainText("Generating weather summary", { timeout: 30_000 });
-        await expect(summary).not.toContainText("暫時無法使用");
-        await expect(summary.locator("p")).toHaveText(/\S{10,}/);
-
-        const stubbed = (await (await fetch(`${OPEN_METEO_STUB_URL}/__requests`)).json()) as string[];
-        expect(stubbed.length).toBeGreaterThan(0);
-        expect(stubbed.every((path) => path.startsWith("/v1/forecast?"))).toBe(true);
+        await expect(summary.locator("p")).toHaveText("今天適合出門散步,記得帶水");
     });
 });

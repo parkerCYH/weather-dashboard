@@ -33,11 +33,10 @@ function useServerFavorites(enabled: boolean) {
 }
 
 export function useFavorites(): { favorites: PlaceResult[]; isLoading: boolean } {
-    const { player, isLoading } = useSession();
+    const { player } = useSession();
     const storeList = useFavoritesStore((s) => s.favorites);
     const serverQuery = useServerFavorites(!!player);
 
-    if (isLoading) return { favorites: [], isLoading };
     if (player) {
         return {
             favorites: serverQuery.data ?? [],

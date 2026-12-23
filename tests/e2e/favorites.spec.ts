@@ -1,15 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockPlaceSearch } from "./support/forecast";
-import {
-    addFavorite,
-    createHousePlayer,
-    deleteHousePlayers,
-    type FixedPlace,
-    type HousePlayer,
-} from "./support/api";
+import { addFavorite, loginAsTestAccount, type FixedPlace } from "./support/api";
 
 const GUEST_STORAGE_KEY = "weather-guest-favorites";
-const SESSION_KEY = "weather-session";
 
 function mockPlace({ name, lat, lon }: FixedPlace, index: number) {
     return {
@@ -48,32 +41,11 @@ async function search(page: Page) {
     await expect(page.getByText(/Mock/).first()).toBeVisible();
 }
 
-async function setSession(page: Page, player: HousePlayer) {
-    await page.goto("/login");
-    await page.evaluate(
-        ([key, value]) => localStorage.setItem(key, value),
-        [SESSION_KEY, JSON.stringify({ playerId: player.playerId, sessionToken: player.sessionToken })],
-    );
-}
-
 test.describe("Favorite", () => {
-    const created: string[] = [];
-
-    test.afterAll(async () => {
-        await deleteHousePlayers(created);
-    });
-
-    async function newPlayer() {
-        const player = await createHousePlayer();
-        created.push(player.playerId);
-        return player;
-    }
-
     test("Player 新增、刪除 Favorite,重新整理後還在", async ({ page }) => {
-        const player = await newPlayer();
         const { name } = searchPlace;
         await mockSearch(page, [mockPlace(searchPlace, 1)]);
-        await setSession(page, player);
+        await loginAsTestAccount(page);
         await search(page);
 
         await page.getByLabel("Add to favorites").first().click();
@@ -92,12 +64,11 @@ test.describe("Favorite", () => {
     });
 
     test("第 11 個 Favorite 顯示上限訊息", async ({ page }) => {
-        const player = await newPlayer();
+        await loginAsTestAccount(page);
         for (const place of fullPlaces) {
-            expect((await addFavorite(player, place)).status).toBe(201);
+            expect((await addFavorite(page, place)).status()).toBe(201);
         }
         await mockSearch(page, [mockPlace(eleventhPlace, 99)]);
-        await setSession(page, player);
         await search(page);
 
         await page.getByLabel("Add to favorites").first().click();
