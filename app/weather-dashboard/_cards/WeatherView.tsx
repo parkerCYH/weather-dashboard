@@ -7,8 +7,8 @@ import HumidityChart from "@/app/weather-dashboard/_charts/HumidityChart";
 import RainChart from "@/app/weather-dashboard/_charts/RainChart";
 import StatCard from "@/app/weather-dashboard/_charts/StatCard";
 import TempChart from "@/app/weather-dashboard/_charts/TempChart";
-import { parkerFetch } from "@/lib/auth/parkerApi";
 import { isUvWarning } from "@/lib/warning";
+import { weatherFetch } from "@/lib/weatherApi";
 import { apiErrorMessage } from "@/lib/apiErrorMessage";
 import { PlaceCard } from "./PlaceCard";
 import { TodayOverviewCard } from "./TodayOverviewCard";
@@ -24,9 +24,8 @@ export function WeatherView({ city, lat, long }: Props) {
   const { data: results, isPending, isError, error } = useQuery({
     queryKey: ["forecast", lat, long],
     queryFn: () =>
-      parkerFetch<Root>(
-        `/weather/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(long)}`,
-        { authenticated: false },
+      weatherFetch<Root>(
+        `/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(long)}`,
       ),
     retry: false,
   });

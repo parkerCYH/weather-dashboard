@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SearchInput from "@/components/form/SearchInput";
-import { parkerFetch } from "@/lib/auth/parkerApi";
+import { weatherFetch } from "@/lib/weatherApi";
 
-vi.mock("@/lib/auth/parkerApi", () => ({ parkerFetch: vi.fn() }));
+vi.mock("@/lib/weatherApi", () => ({ weatherFetch: vi.fn() }));
 
 function mount() {
     const client = new QueryClient();
@@ -18,7 +18,7 @@ function mount() {
 describe("SearchInput", () => {
     beforeEach(() => {
         vi.useFakeTimers();
-        vi.mocked(parkerFetch).mockResolvedValue({ results: [] });
+        vi.mocked(weatherFetch).mockResolvedValue({ results: [] });
     });
 
     afterEach(() => {
@@ -32,7 +32,7 @@ describe("SearchInput", () => {
         await act(async () => {
             await vi.advanceTimersByTimeAsync(800);
         });
-        expect(parkerFetch).toHaveBeenCalledTimes(1);
+        expect(weatherFetch).toHaveBeenCalledTimes(1);
     });
 
     it("輸入後馬上卸載，計時器到期時不發出搜尋請求", async () => {
@@ -42,7 +42,7 @@ describe("SearchInput", () => {
         await act(async () => {
             await vi.advanceTimersByTimeAsync(800);
         });
-        expect(parkerFetch).not.toHaveBeenCalled();
+        expect(weatherFetch).not.toHaveBeenCalled();
     });
 
     it("輸入後卸載，待處理的計時器被清掉", () => {

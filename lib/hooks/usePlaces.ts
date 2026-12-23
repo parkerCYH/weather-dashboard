@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { parkerFetch } from "@/lib/auth/parkerApi";
 import { fromServerPlace, type ServerPlace } from "@/lib/favoritePlace";
+import { weatherFetch } from "@/lib/weatherApi";
 
 export const placeKeys = {
     all: ["places"] as const,
@@ -16,9 +16,8 @@ export function usePlaceSearch(query: string) {
     return useQuery({
         queryKey: placeKeys.search(trimmed),
         queryFn: async () => {
-            const data = await parkerFetch<{ results: ServerPlace[] }>(
-                `/weather/places/search?q=${encodeURIComponent(trimmed)}`,
-                { authenticated: false },
+            const data = await weatherFetch<{ results: ServerPlace[] }>(
+                `/places/search?q=${encodeURIComponent(trimmed)}`,
             );
             return data.results.map(fromServerPlace);
         },

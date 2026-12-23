@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { API_URL, OPEN_METEO_STUB_URL, WEB_URL, assertLocalApiUrl } from "./tests/e2e/support/local-api";
+import { API_URL, DATABASE_URL, OPEN_METEO_STUB_URL, WEB_URL, assertLocalApiUrl } from "./tests/e2e/support/local-api";
 
 const apiUrl = assertLocalApiUrl(API_URL);
 const webUrl = new URL(WEB_URL);
@@ -52,12 +52,17 @@ export default defineConfig({
             },
         },
         {
-            command: `pnpm exec next dev -p ${webUrl.port}`,
+            command: `pnpm db:migrate && pnpm exec next dev -p ${webUrl.port}`,
             url: webUrl.origin,
             reuseExistingServer: false,
             timeout: 120_000,
             env: {
                 NEXT_PUBLIC_PARKER_API_URL: apiUrl.origin,
+                DATABASE_URL,
+                OPEN_METEO_URL: `${stubUrl.origin}/v1/forecast`,
+                KV_REST_API_URL: "",
+                KV_REST_API_TOKEN: "",
+                SENTRY_DSN: "",
             },
         },
     ],

@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WeatherView } from "@/app/weather-dashboard/_cards/WeatherView";
-import { parkerFetch } from "@/lib/auth/parkerApi";
+import { weatherFetch } from "@/lib/weatherApi";
 
-vi.mock("@/lib/auth/parkerApi", () => ({ parkerFetch: vi.fn() }));
+vi.mock("@/lib/weatherApi", () => ({ weatherFetch: vi.fn() }));
 vi.mock("@/app/weather-dashboard/_cards/PlaceCard", () => ({ PlaceCard: () => null }));
 vi.mock("@/app/weather-dashboard/_cards/TodayOverviewCard", () => ({ TodayOverviewCard: () => null }));
 vi.mock("@/app/weather-dashboard/_cards/WeatherCard", () => ({ WeatherCard: () => null }));
@@ -26,7 +26,7 @@ function forecast(uv: number) {
 }
 
 function renderWith(uv: number) {
-    vi.mocked(parkerFetch).mockResolvedValue(forecast(uv));
+    vi.mocked(weatherFetch).mockResolvedValue(forecast(uv));
     const client = new QueryClient();
     return render(
         <QueryClientProvider client={client}>

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createHousePlayer, deleteHousePlayers, type HousePlayer } from "./support/api";
 import { mockForecast, mockPlaceSearch } from "./support/forecast";
-import { OPEN_METEO_STUB_URL } from "./support/local-api";
+import { API_URL, OPEN_METEO_STUB_URL } from "./support/local-api";
 
 const SESSION_KEY = "weather-session";
 
@@ -75,10 +75,44 @@ test.describe("訪客與天氣", () => {
         expect(requested.some((url) => url.includes("/weather/forecast"))).toBe(true);
     });
 
-    test("parker-api 回 429 時畫面顯示對應訊息", async ({ page }) => {
+    test("天氣 API 回 429 時畫面顯示對應訊息", async ({ page }) => {
         await mockForecast(page, 429);
         await page.goto("/weather-dashboard?lat=25.04&lon=121.53&city=Taipei");
         await expect(page.locator("p[role=alert]")).toHaveText("請求太頻繁,請稍後再試");
+    });
+});
+
+test.describe("訪客走自己的後端", () => {
+    test("搜尋、看天氣、國家與城市選單都不打 parker-api", async ({ page, request }) => {
+        for (let index = 0; index < 10; index += 1) {
+            const saved = await request.post("/api/v1/weather/places", {
+                data: { name: `e2e-own-backend-${index}`, lat: 31 + index * 0.01, lon: 41 + index * 0.01 },
+            });
+            expect(saved.status()).toBe(200);
+        }
+        const requested: string[] = [];
+        page.on("request", (sent) => requested.push(sent.url()));
+
+        await page.goto("/");
+        await page.getByRole("button", { name: /^Search$/i }).click();
+        await page.getByPlaceholder(/Search a place/i).fill("e2e-own-backend");
+        await page.getByText("e2e-own-backend-0").first().click();
+        await expect(page).toHaveURL(/\/weather-dashboard\?lat=31/);
+        await expect(page.getByTestId("weather-summary")).toBeVisible();
+
+        await page.goto("/");
+        await page.getByRole("combobox").nth(0).click();
+        await page.getByRole("option", { name: "United States" }).click();
+        await page.getByRole("combobox").nth(1).click();
+        await page.getByRole("option").first().click();
+        await page.getByRole("button", { name: "Go" }).click();
+        await expect(page).toHaveURL(/\/weather-dashboard\?country=US/);
+        await expect(page.getByTestId("weather-summary")).toBeVisible();
+
+        const paths = requested.map((url) => new URL(url).pathname);
+        expect(paths).toContain("/api/v1/weather/places/search");
+        expect(paths).toContain("/api/v1/weather/forecast");
+        expect(requested.filter((url) => new URL(url).origin === new URL(API_URL).origin)).toEqual([]);
     });
 });
 
