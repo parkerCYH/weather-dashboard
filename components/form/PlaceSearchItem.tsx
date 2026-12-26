@@ -48,8 +48,7 @@ export default function PlaceSearchItem({
         }
     };
 
-    const handleStarClick = (e: React.MouseEvent) => {
-        e.stopPropagation();
+    const handleStarClick = () => {
         if (isFav) {
             removeFavorite(place);
         } else {
@@ -60,14 +59,18 @@ export default function PlaceSearchItem({
     const starDisabled = !isFav && isAtLimit;
 
     return (
-        <button
-            onClick={handleClick}
-            disabled={isLoading}
-            className={`w-full text-left px-4 py-3 hover:bg-gray-100 cursor-pointer border-b last:border-b-0 transition-colors relative ${isFirst ? "rounded-t-xl" : ""
+        <div
+            className={`hover:bg-gray-100 border-b last:border-b-0 transition-colors relative ${isFirst ? "rounded-t-xl" : ""
                 } ${isLast ? "rounded-b-xl" : ""} ${isLoading ? "opacity-50" : ""
                 }`}
         >
-            <div className="flex items-start gap-2">
+            <button
+                type="button"
+                onClick={handleClick}
+                disabled={isLoading}
+                className={`flex w-full items-start gap-2 text-left px-4 py-3 cursor-pointer ${isFirst ? "rounded-t-xl" : ""
+                    } ${isLast ? "rounded-b-xl" : ""}`}
+            >
                 {isLoading ? (
                     <Loader2 className="h-4 mt-1 w-4 animate-spin text-gray-400 shrink-0" />
                 ) :
@@ -95,34 +98,36 @@ export default function PlaceSearchItem({
                     )}
                 </div>
 
-                <TooltipProvider>
-                    <Tooltip delayDuration={100}>
-                        <TooltipTrigger asChild>
-                            <span>
-                                <button
-                                    onClick={handleStarClick}
-                                    disabled={starDisabled}
-                                    aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
-                                    className={`p-1 rounded transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${isFav
-                                        ? "text-yellow-400 hover:text-yellow-500"
-                                        : "text-gray-300 hover:text-yellow-400"
-                                        }`}
-                                >
-                                    <Star
-                                        className="h-4 w-4"
-                                        fill={isFav ? "currentColor" : "none"}
-                                    />
-                                </button>
-                            </span>
-                        </TooltipTrigger>
-                        {starDisabled && (
-                            <TooltipContent className="max-w-xs bg-gray-900 text-white px-3 py-2 rounded-lg shadow-lg text-sm">
-                                <p>Favorites limit reached</p>
-                            </TooltipContent>
-                        )}
-                    </Tooltip>
-                </TooltipProvider>
-            </div>
-        </button>
+                <span aria-hidden="true" className="w-6 shrink-0" />
+            </button>
+
+            <TooltipProvider>
+                <Tooltip delayDuration={100}>
+                    <TooltipTrigger asChild>
+                        <span className="absolute right-4 top-3 flex">
+                            <button
+                                onClick={handleStarClick}
+                                disabled={starDisabled}
+                                aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
+                                className={`p-1 rounded transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${isFav
+                                    ? "text-yellow-400 hover:text-yellow-500"
+                                    : "text-gray-300 hover:text-yellow-400"
+                                    }`}
+                            >
+                                <Star
+                                    className="h-4 w-4"
+                                    fill={isFav ? "currentColor" : "none"}
+                                />
+                            </button>
+                        </span>
+                    </TooltipTrigger>
+                    {starDisabled && (
+                        <TooltipContent className="max-w-xs bg-gray-900 text-white px-3 py-2 rounded-lg shadow-lg text-sm">
+                            <p>Favorites limit reached</p>
+                        </TooltipContent>
+                    )}
+                </Tooltip>
+            </TooltipProvider>
+        </div>
     );
 }
