@@ -1,9 +1,8 @@
-import { attachDatabasePool } from "@vercel/functions";
 import journal from "../../drizzle/meta/_journal.json";
 import { createPool } from "./db";
 import { databaseErrorCode } from "./error-scrub";
 
-export const HEALTH_DATABASE_TIMEOUT_MS = 2000;
+const HEALTH_DATABASE_TIMEOUT_MS = 2000;
 
 const pool = createPool({
   max: 1,
@@ -12,8 +11,6 @@ const pool = createPool({
 });
 
 pool.on("error", (error) => console.error(`health 資料庫連線中斷。錯誤代碼 ${databaseErrorCode(error)}`));
-
-attachDatabasePool(pool);
 
 async function lastAppliedMigration() {
   try {

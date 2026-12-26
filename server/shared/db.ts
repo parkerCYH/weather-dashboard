@@ -14,16 +14,16 @@ class UnconfiguredClient extends Client {
 }
 
 export function createPool(options: PoolConfig = {}) {
-  return new Pool({
+  const created = new Pool({
     connectionString: env.DATABASE_URL,
     idleTimeoutMillis: 5000,
     ...(env.DATABASE_URL ? {} : { Client: UnconfiguredClient }),
     ...options,
   });
+  attachDatabasePool(created);
+  return created;
 }
 
 export const pool = createPool();
-
-attachDatabasePool(pool);
 
 export const db = drizzle(pool);
