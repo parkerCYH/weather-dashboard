@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { fireEvent, render, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import PlaceSearchItem from "@/components/form/PlaceSearchItem";
 
@@ -9,7 +10,10 @@ vi.mock("@/lib/hooks/useWeatherParams", () => ({ useWeatherParams: () => [{ mode
 vi.mock("@/lib/hooks/useFavorites", () => ({
     useIsFavorite: () => false,
     useIsAtFavoritesLimit: () => false,
-    useAddFavorite: () => ({ addFavorite: vi.fn(), errorMessage: null }),
+    useAddFavorite: () => {
+        const [errorMessage, setErrorMessage] = useState<string | null>(null);
+        return { addFavorite: () => setErrorMessage("新增收藏失敗"), errorMessage };
+    },
     useRemoveFavorite: () => ({ removeFavorite: vi.fn() }),
 }));
 
@@ -54,5 +58,18 @@ describe("PlaceSearchItem", () => {
         await waitFor(() => expect(button.querySelector(".animate-spin")).not.toBeNull());
         expect(button.disabled).toBe(true);
         expect(button.parentElement!.className).toContain("opacity-50");
+    });
+
+    it("新增收藏失敗的訊息只顯示在那一列", () => {
+        const view = render(
+            <QueryClientProvider client={new QueryClient()}>
+                <PlaceSearchItem place={place} isFirst isLast={false} />
+                <PlaceSearchItem place={{ ...place, id: "relation:2", osmId: "2", name: "Elsewhere" }} isFirst={false} isLast />
+            </QueryClientProvider>,
+        );
+        const [first, second] = Array.from(view.container.children) as HTMLElement[];
+        fireEvent.click(within(second).getByRole("button", { name: "Add to favorites" }));
+        expect(within(second).getByRole("alert").textContent).toBe("新增收藏失敗");
+        expect(within(first).queryByRole("alert")).toBeNull();
     });
 });
