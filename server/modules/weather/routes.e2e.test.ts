@@ -40,7 +40,7 @@ describe("weather routes", () => {
   it("reports the running commit without using up the rate limit", async () => {
     const res = await app.request("/api/v1/weather/health", { headers: ip() });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: "ok", commit: env.VERCEL_GIT_COMMIT_SHA ?? null });
+    expect(await res.json()).toMatchObject({ status: "ok", commit: env.VERCEL_GIT_COMMIT_SHA ?? null });
   });
 
   it("rejects an OSM place whose name differs from Nominatim", async () => {

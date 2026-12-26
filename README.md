@@ -72,6 +72,18 @@ pnpm exec playwright test -c playwright.smoke.config.ts --workers=3
 
 切到 `google` 免費金鑰以後,送去的內容會被 Google 拿去改進產品。
 
+## 部署分支與 health
+
+`vercel.json` 的 `git.deploymentEnabled` 只開 `production`,其他分支(含名稱有斜線的)推上去不部署。
+
+`GET /api/v1/weather/health` 不用登入,回:
+
+- `status`:固定 `ok`。
+- `commit`:正在跑的 commit,沒有時是 `null`。
+- `node`:正在跑的 Node 版本。
+- `databaseMigration`:資料庫已套用的最後一支 migration 名稱。連不上、查詢失敗或超過 2 秒(連線與查詢各自計時)是 `null`;套到這版程式不認得的 migration(例如退版後)是 `unknown`。
+- `codeMigration`:這一版程式帶的最後一支 migration 名稱,build 時從 `drizzle/meta/_journal.json` 打包進去。
+
 ## 正式資料庫 migration
 
 Vercel 部署正式環境時自動跑,不用手動執行。`vercel.json` 的 build 指令先跑 `pnpm build`,過了才跑 `db:migrate:deploy`,任一步失敗就不換版。`VERCEL_ENV` 不是 `production` 時跳過;是 `production` 但沒有 `DATABASE_URL` 時失敗。

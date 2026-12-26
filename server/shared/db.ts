@@ -1,6 +1,6 @@
 import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Client, Pool } from "pg";
+import { Client, Pool, type PoolConfig } from "pg";
 import { env } from "./env";
 
 class UnconfiguredClient extends Client {
@@ -13,11 +13,16 @@ class UnconfiguredClient extends Client {
   }
 }
 
-export const pool = new Pool({
-  connectionString: env.DATABASE_URL,
-  idleTimeoutMillis: 5000,
-  ...(env.DATABASE_URL ? {} : { Client: UnconfiguredClient }),
-});
+export function createPool(options: PoolConfig = {}) {
+  return new Pool({
+    connectionString: env.DATABASE_URL,
+    idleTimeoutMillis: 5000,
+    ...(env.DATABASE_URL ? {} : { Client: UnconfiguredClient }),
+    ...options,
+  });
+}
+
+export const pool = createPool();
 
 attachDatabasePool(pool);
 
